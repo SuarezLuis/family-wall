@@ -1,0 +1,29 @@
+import type { WallResponse } from "@family-wall/server/index";
+import type { Grocery } from "@family-wall/server/kitchen";
+import type { Settings } from "@family-wall/server/settings";
+
+const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
+  const response = await fetch(path, init);
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const hasError = typeof body === "object" && body !== null && "error" in body;
+    throw new Error(hasError ? String(body.error) : `The app answered HTTP ${response.status}`);
+  }
+  return body as T;
+};
+
+const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: body === undefined ? {} : { "content-type": "application/json" },
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+export const fetchWall = () => request<WallResponse>("/api/wall");
+export const fetchSettings = () => request<Settings>("/api/settings");
+export const saveSettings = (settings: Settings) => request<Settings>("/api/settings", json("PUT", settings));
+
+export const addGrocery = (name: string) => request<Grocery[]>("/api/wall/groceries", json("POST", { name }));
+export const setGroceryDone = (id: number, done: boolean) => request<Grocery[]>(`/api/wall/groceries/${id}`, json("PATCH", { done }));
+export const removeGrocery = (id: number) => request<Grocery[]>(`/api/wall/groceries/${id}`, json("DELETE"));
+export const clearDoneGroceries = () => request<Grocery[]>("/api/wall/groceries/clear", json("POST"));
+export const setDinner = (date: string, meal: string) => request<{ ok: true }>(`/api/wall/dinners/${date}`, json("PUT", { meal }));

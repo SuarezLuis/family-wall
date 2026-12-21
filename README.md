@@ -1,0 +1,31 @@
+# Family Wall
+
+An Umbrel app for a kitchen wall screen: the family's Google calendars for the week, the weather, countdowns, this week's dinners and the grocery list. Inspired by NetworkChuck's [The Burrow](https://github.com/theNetworkChuck/the-burrow), built small.
+
+- **`/wall`**: the board, sized for any landscape screen (a TV, a touch monitor, a Fire tablet). Tap a day's dinner to set it; tap a grocery to check it off. It opens without the Umbrel password so the wall device needs no login.
+- **`/`**: settings, behind Umbrel's login. Calendars, timezone, weather place, and the same dinners and groceries for phones.
+
+## Setup
+
+1. Install from the store, open the app, and for each person add their calendar's **Secret address in iCal format** (Google Calendar on a computer → Settings → the calendar under "Settings for my calendars" → Integrate calendar). Read-only; Google can take a while to publish changes to the feed.
+2. Turn on **Count down to its events** for a birthdays, holidays or trips calendar.
+3. Set the timezone and a town or zip code for the weather (Open-Meteo, no key).
+4. On the wall device, open `http://umbrel.local:4680/wall` full screen. On a Fire or Android tablet, Fully Kiosk Browser keeps it on and full screen.
+
+The board refreshes every minute and the calendars every 5 minutes. Anyone on your network can open `/wall` and change dinners and groceries; the calendar addresses stay on the signed-in page.
+
+## Development
+
+Node 26, npm workspaces (`server/`, `web/`). Fastify, SQLite through Node's built-in `node:sqlite`, `ical.js` for the feeds, React + Mantine for the pages.
+
+```sh
+npm install
+npm run dev        # server on :4680, web on :5173 (open /wall there)
+npm test
+npm run typecheck
+npm run build
+```
+
+## Release
+
+CI builds `ghcr.io/suarezluis/family-wall` for amd64 and arm64: `edge` on every `master` push, `X.Y.Z` on a `vX.Y.Z` tag. The Umbrel store entry lives in [SuarezLuis/umbrel-apps](https://github.com/SuarezLuis/umbrel-apps) as `sz-family-wall`. Bump its image tag and `version` together.
