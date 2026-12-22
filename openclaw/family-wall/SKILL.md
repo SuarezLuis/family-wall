@@ -1,6 +1,6 @@
 ---
 name: family-wall
-description: Use for the family's kitchen wall board (Family Wall app on the Umbrel). Read the family calendar for today or the week, upcoming countdowns (birthdays, holidays, trips), the weather, what's for lunch and dinner, and the grocery lists for each store; add, check off or remove groceries; set or clear a day's lunch or dinner. Use whenever someone asks what's on the calendar, what's for lunch or dinner, to add something to the shopping list, or to plan meals.
+description: Use for the family's kitchen wall board (Family Wall app on the Umbrel). Read the family calendar for today or the week and add or remove events on it (with reminders), upcoming countdowns (birthdays, holidays, trips), the weather, what's for lunch and dinner, and the grocery lists for each store; add, check off or remove groceries; set or clear a day's lunch or dinner. Use whenever someone asks what's on the calendar, to put something on it, to be reminded of something, what's for lunch or dinner, to add something to the shopping list, or to plan meals.
 ---
 
 # Family Wall
@@ -14,6 +14,22 @@ curl -s http://192.168.0.101:4680/api/wall/summary
 ```
 
 This returns plain text: today's date and timezone, the weather, the next 7 days (each event's local time, title, whose calendar it's on in brackets, and where), each day's lunch and dinner, countdowns, and the grocery list as `id: item, store`. Read it again before you answer. Don't rely on an earlier copy, because the family changes it from the wall.
+
+## Events
+
+The family calendar lives in Family Wall. Its events show in the summary as `[Family #id]` (the name may differ); every other calendar is read-only.
+
+```sh
+curl -s -X POST http://192.168.0.101:4680/api/wall/events -H 'content-type: application/json' -d '{"title":"Dentist","date":"2026-12-29","start":"15:00","end":"16:00","location":"Smile Dental","remind":60}'
+curl -s -X POST http://192.168.0.101:4680/api/wall/events -H 'content-type: application/json' -d '{"title":"Grandma visits","date":"2026-12-26","endDate":"2026-12-28"}'   # all day, through the 28th
+curl -s -X DELETE http://192.168.0.101:4680/api/wall/events/ID
+```
+
+- `date` and `endDate` are `YYYY-MM-DD`; `start` and `end` are 24-hour `HH:MM` in the family's timezone. Leave out `start` for an all-day event. Leave out `end` and it lasts an hour; an `end` earlier than `start` means after midnight.
+- `remind` is minutes before the start; Family Wall sends it to the family's phones (Telegram and ntfy). For an all-day event it counts back from 8:00 that morning, so `720` is 8 PM the night before. Give timed events `"remind": 60` unless they ask for another time or none; give all-day events a reminder only when asked.
+- To change an event, remove it and add it again. Before removing, read the summary and confirm you have the right `#id`.
+- After adding, say back the day, time and reminder you set, so a misheard time gets caught.
+- Repeating events aren't supported: add each one, or suggest putting it on Google Calendar.
 
 ## Groceries
 
@@ -40,6 +56,6 @@ Dates are `YYYY-MM-DD` in the family's timezone, which is shown at the top of th
 
 ## Limits
 
-- The calendars are read-only. You can't add, move or delete calendar events here. If asked, say so and suggest adding it in Google Calendar; it shows on the wall within about 5 minutes.
+- The Google calendars are read-only. You can only add or remove events on the family calendar.
 - Never call `/api/settings`. It holds the calendars' secret addresses and is for the owner's settings page only.
 - If a calendar shows as "couldn't be read", mention it instead of saying the day is free.

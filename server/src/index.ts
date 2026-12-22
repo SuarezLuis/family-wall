@@ -4,8 +4,10 @@ import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { z } from "zod";
 import { calendarBoard, refreshCalendars, startCalendarSync } from "./calendar";
+import { addEvent, eventInput, familyIcs, listEvents, removeEvent, resolveEvent } from "./family";
 import { addGrocery, clearDoneGroceries, listGroceries, listMeals, MEALS, removeGrocery, setGroceryDone, setMeal } from "./kitchen";
 import { loadSettings, saveSettings, settingsSchema } from "./settings";
+import { notify, startReminders } from "./notify";
 import { summarize } from "./summary";
 import { geocode, readWeather, type Weather } from "./weather";
 
@@ -120,6 +122,33 @@ for (const kind of ["lunch", "dinner"] as const) {
   });
 }
 
+app.post("/api/wall/events", async (request, reply) => {
+  const parsed = eventInput.safeParse(request.body);
+  if (!parsed.success) return reply.code(400).send({ error: z.prettifyError(parsed.error) });
+  return addEvent(resolveEvent(parsed.data, loadSettings().timezone));
+});
+
+app.delete("/api/wall/events/:id", async (request, reply) => {
+  const id = idParam.safeParse(request.params);
+  if (!id.success) return reply.code(400).send({ error: "Bad event id" });
+  if (!removeEvent(id.data.id)) return reply.code(404).send({ error: "No family event with that id" });
+  return { ok: true };
+});
+
+// For phones to subscribe to (webcal://…/api/wall/family.ics)
+app.get("/api/wall/family.ics", async (_request, reply) => reply.type("text/calendar; charset=utf-8").send(familyIcs(listEvents(), loadSettings().familyName)));
+
+// The settings page's "Send a test" button: tries every reminder channel with the settings on screen
+app.post("/api/notify-test", async (request, reply) => {
+  const parsed = settingsSchema.safeParse(request.body);
+  if (!parsed.success) return reply.code(400).send({ error: z.prettifyError(parsed.error) });
+  const results = await notify(parsed.data, "✅ Family Wall reminders reach you here.");
+  if (results.length === 0) return reply.code(400).send({ error: "Set up Telegram or ntfy first" });
+  const failed = results.filter((result) => result.status === "rejected").map((result) => String(result.reason));
+  if (failed.length > 0) return reply.code(502).send({ error: failed.join("; ") });
+  return { sent: results.length };
+});
+
 // One page app: /wall and / both load index.html
 const web = fileURLToPath(new URL("../../web/dist", import.meta.url));
 if (existsSync(web)) {
@@ -131,4 +160,5 @@ if (existsSync(web)) {
 }
 
 startCalendarSync(loadSettings);
+startReminders(loadSettings, (message) => app.log.warn(message));
 await app.listen({ host: "0.0.0.0", port });

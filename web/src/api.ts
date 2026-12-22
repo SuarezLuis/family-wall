@@ -20,6 +20,7 @@ const json = (method: string, body?: unknown): RequestInit => ({
 
 export const fetchWall = () => request<WallResponse>("/api/wall");
 export const fetchSettings = () => request<Settings>("/api/settings");
+export const testNotify = (settings: Settings) => request<{ sent: number }>("/api/notify-test", json("POST", settings));
 export const saveSettings = (settings: Settings) => request<Settings>("/api/settings", json("PUT", settings));
 
 export const addGrocery = (name: string, store: string) => request<Grocery[]>("/api/wall/groceries", json("POST", { name, store }));

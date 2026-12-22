@@ -7,12 +7,14 @@ import {
   Badge,
   Button,
   Card,
+  Code,
   ColorInput,
   Container,
   Grid,
   Group,
   Loader,
   SegmentedControl,
+  PasswordInput,
   Select,
   TagsInput,
   Stack,
@@ -23,7 +25,7 @@ import {
 } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { fetchSettings, fetchWall, saveSettings, setMeal } from "./api";
+import { fetchSettings, fetchWall, saveSettings, setMeal, testNotify } from "./api";
 import { monthDay, weekday } from "./format";
 import { Groceries } from "./Groceries";
 
@@ -51,6 +53,7 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
       await queryClient.invalidateQueries();
     },
   });
+  const test = useMutation({ mutationFn: testNotify });
   const setCalendar = (index: number, changes: Partial<Calendar>) =>
     setForm((current) => ({ ...current, calendars: current.calendars.map((calendar, i) => (i === index ? { ...calendar, ...changes } : calendar)) }));
 
@@ -97,6 +100,49 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
           Add a calendar
         </Button>
 
+        <Title order={3} mt="md">
+          Family calendar
+        </Title>
+        <Text size="sm" c="dimmed">
+          Kept here on the Umbrel. Wall (the agent) adds and removes its events. To see it on an iPhone, add a subscribed calendar with{" "}
+          <Code>{`webcal://${window.location.host}/api/wall/family.ics`}</Code>; it works where the phone can reach the Umbrel.
+        </Text>
+        <Group align="end" wrap="nowrap">
+          <TextInput label="Name" value={form.familyName} onChange={(event) => setForm({ ...form, familyName: event.currentTarget.value })} style={{ flex: 1 }} />
+          <ColorInput label="Color" value={form.familyColor} swatches={PALETTE} onChange={(familyColor) => setForm({ ...form, familyColor })} w={140} />
+        </Group>
+        <Title order={3} mt="md">
+          Reminders
+        </Title>
+        <Text size="sm" c="dimmed">
+          When an event has a reminder, Family Wall sends it to every channel set here.
+        </Text>
+        <PasswordInput
+          label="Telegram bot token"
+          description="Wall's bot token, from @BotFather. Each person must have sent the bot a message first."
+          value={form.telegramToken}
+          onChange={(event) => setForm({ ...form, telegramToken: event.currentTarget.value })}
+        />
+        <TagsInput
+          label="Telegram chat ids"
+          description="Your numeric Telegram user id (ask @userinfobot). Press Enter after each one."
+          value={form.telegramChats}
+          onChange={(telegramChats) => setForm({ ...form, telegramChats })}
+        />
+        <TextInput
+          label="ntfy topic"
+          description="The full topic address; anyone who knows it can read the reminders, so make the name hard to guess."
+          placeholder="https://ntfy.sh/family-wall-x7k2p9"
+          value={form.ntfyUrl}
+          onChange={(event) => setForm({ ...form, ntfyUrl: event.currentTarget.value })}
+        />
+        <Group gap="sm">
+          <Button variant="default" onClick={() => test.mutate(form)} loading={test.isPending}>
+            Send a test
+          </Button>
+          {test.isSuccess && <Text c="green" size="sm">Sent. Check your phone.</Text>}
+          {test.error && <Text c="red" size="sm">{test.error.message}</Text>}
+        </Group>
         <Title order={3} mt="md">
           Wall
         </Title>

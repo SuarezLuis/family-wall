@@ -1,6 +1,6 @@
 # Family Wall
 
-An Umbrel app for a kitchen wall screen: the family's Google calendars for the week, the weather, countdowns, this week's lunches and dinners, and a grocery list per store. Inspired by NetworkChuck's [The Burrow](https://github.com/theNetworkChuck/the-burrow), built small.
+An Umbrel app for a kitchen wall screen: the family's Google calendars and its own family calendar for the week, reminders to Telegram and ntfy, the weather, countdowns, this week's lunches and dinners, and a grocery list per store. Inspired by NetworkChuck's [The Burrow](https://github.com/theNetworkChuck/the-burrow), built small.
 
 - **`/wall`**: the board, sized for any landscape screen (a TV, a touch monitor, a Fire tablet). Tap a day's lunch or dinner to set it; tap a grocery to check it off. It opens without the Umbrel password so the wall device needs no login.
 - **`/`**: settings, behind Umbrel's login. Calendars, timezone, weather place, stores, and the same meals and groceries for phones.

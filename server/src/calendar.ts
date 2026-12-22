@@ -1,8 +1,10 @@
+import { listEvents } from "./family";
 import { expandFeed, type Occurrence } from "./ical";
 import type { Calendar, Settings } from "./settings";
 import { addDays, dateIn, daysBetween, startOfDay } from "./time";
 
-export type WallEvent = Occurrence & { calendar: string };
+// id and remind are set on the family calendar's own events
+export type WallEvent = Occurrence & { calendar: string; id?: number; remind?: number | null };
 export type Day = { date: string; events: WallEvent[] };
 export type Countdown = { title: string; calendar: string; date: string; days: number };
 export type FeedStatus = { id: string; name: string; color: string; error: string | null; fetchedAt: number | null };
@@ -98,13 +100,15 @@ export const buildCountdowns = (events: WallEvent[], calendars: Calendar[], toda
   return [...soonest.values()].sort((a, b) => a.days - b.days || a.title.localeCompare(b.title)).slice(0, limit);
 };
 
+export const FAMILY_ID = "family";
+
 export const calendarBoard = (settings: Settings, now = Date.now()) => {
   const today = dateIn(now, settings.timezone);
-  const events = allEvents(settings);
+  const events = [...allEvents(settings), ...listEvents(now).map((event) => ({ ...event, calendar: FAMILY_ID }))];
   return {
     today,
     days: buildDays(events, today, 7, settings.timezone),
     countdowns: buildCountdowns(events, settings.calendars, today, settings.timezone),
-    calendars: feedStatus(settings),
+    calendars: [{ id: FAMILY_ID, name: settings.familyName, color: settings.familyColor, error: null, fetchedAt: now }, ...feedStatus(settings)],
   };
 };
