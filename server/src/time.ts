@@ -62,4 +62,13 @@ export const zonedInstant = (date: string, timeZone: string, hour = 0, minute = 
   return guess - offsetAt(first, timeZone);
 };
 
+// "HH:MM" on the zone's 24-hour clock
+export const clockIn = (ts: number, timeZone: string) => {
+  const c = wallClock(ts, timeZone);
+  return `${String(c.hour).padStart(2, "0")}:${String(c.minute).padStart(2, "0")}`;
+};
+
+// Whether "HH:MM" falls in [from, to); a window like 22:00-06:00 wraps past midnight
+export const inWindow = (time: string, from: string, to: string) => (from <= to ? from <= time && time < to : time >= from || time < to);
+
 export const startOfDay = (date: string, timeZone: string) => zonedInstant(date, timeZone);

@@ -1,4 +1,5 @@
 import type { WallResponse } from "@family-wall/server/index";
+import type { EventInput, FamilyEvent } from "@family-wall/server/family";
 import type { Grocery, MealKind } from "@family-wall/server/kitchen";
 import type { Settings } from "@family-wall/server/settings";
 
@@ -28,3 +29,8 @@ export const setGroceryDone = (id: number, done: boolean) => request<Grocery[]>(
 export const removeGrocery = (id: number) => request<Grocery[]>(`/api/wall/groceries/${id}`, json("DELETE"));
 export const clearDoneGroceries = () => request<Grocery[]>("/api/wall/groceries/clear", json("POST"));
 export const setMeal = (kind: MealKind, date: string, meal: string) => request<{ ok: true }>(`/api/wall/${kind === "lunch" ? "lunches" : "dinners"}/${date}`, json("PUT", { meal }));
+
+export const addEvent = (event: EventInput) => request<FamilyEvent>("/api/wall/events", json("POST", event));
+export const updateEvent = (id: number, changes: Record<string, unknown>) => request<FamilyEvent>(`/api/wall/events/${id}`, json("PATCH", changes));
+export const deleteEvent = (id: number) => request<{ ok: true }>(`/api/wall/events/${id}`, json("DELETE"));
+export const restoreBackup = (backup: unknown) => request<{ ok: true }>("/api/restore", json("POST", backup));
