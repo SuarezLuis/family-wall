@@ -3,8 +3,8 @@ import { expandFeed, type Occurrence } from "./ical";
 import type { Calendar, Settings } from "./settings";
 import { addDays, dateIn, daysBetween, startOfDay } from "./time";
 
-// id and remind are set on the family calendar's own events
-export type WallEvent = Occurrence & { calendar: string; id?: number; remind?: number | null };
+// id, who, notes and remind are set on the family calendar's own events
+export type WallEvent = Occurrence & { calendar: string; id?: number; who?: string; notes?: string; remind?: number | null };
 export type Day = { date: string; events: WallEvent[] };
 export type Countdown = { title: string; calendar: string; date: string; days: number };
 export type FeedStatus = { id: string; name: string; color: string; error: string | null; fetchedAt: number | null };

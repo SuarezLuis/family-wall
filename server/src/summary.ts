@@ -45,7 +45,9 @@ export const summarize = (board: Board) => {
         : `${dateIn(event.start, board.timezone) === day.date ? time.format(event.start) : "(continues)"}–${time.format(event.end)}`;
       const own = event.id === undefined ? "" : ` #${event.id}`;
       const reminder = event.remind === undefined || event.remind === null ? "" : `, reminder ${event.remind} min before`;
-      lines.push(`- ${when}: ${event.title} [${who}${own}]${event.location ? ` at ${event.location}` : ""}${reminder}`);
+      const forWhom = event.who ? ` (for ${event.who})` : "";
+      const notes = event.notes ? `; notes: ${event.notes.replace(/\s*\n\s*/g, " / ")}` : "";
+      lines.push(`- ${when}: ${event.title}${forWhom} [${who}${own}]${event.location ? ` at ${event.location}` : ""}${reminder}${notes}`);
     }
     if (day.events.length === 0) lines.push("- nothing on the calendar");
     lines.push(`- lunch: ${lunches.get(day.date) || "not set"}`, `- dinner: ${dinners.get(day.date) || "not set"}`);

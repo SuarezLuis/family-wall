@@ -13,12 +13,14 @@ export const eventInput = z
     end: clock.optional(),
     endDate: z.iso.date().optional(),
     location: z.string().trim().max(200).default(""),
+    who: z.string().trim().max(40).default(""),
+    notes: z.string().trim().max(1000).default(""),
     remind: z.number().int().min(0).max(10_080).nullable().default(null),
   })
   .refine((event) => !event.end || event.start, "An end time needs a start time")
   .refine((event) => !event.endDate || event.endDate >= event.date, "endDate is before date");
 
-export type NewEvent = Occurrence & { remind: number | null };
+export type NewEvent = Occurrence & { who: string; notes: string; remind: number | null };
 export type FamilyEvent = NewEvent & { id: number };
 
 const KEEP_PAST_MS = 30 * 86_400_000;
@@ -27,7 +29,7 @@ const hm = (time: string) => time.split(":").map(Number) as [number, number];
 
 // All-day events keep dates (end exclusive); timed ones become instants in the family's timezone
 export const resolveEvent = (input: z.output<typeof eventInput>, zone: string): NewEvent => {
-  const base = { title: input.title, location: input.location, remind: input.remind };
+  const base = { title: input.title, location: input.location, who: input.who, notes: input.notes, remind: input.remind };
   if (!input.start) return { ...base, allDay: true, start: input.date, end: addDays(input.endDate ?? input.date, 1) };
   const start = zonedInstant(input.date, zone, ...hm(input.start));
   if (!input.end) return { ...base, allDay: false, start, end: start + HOUR };
@@ -35,19 +37,22 @@ export const resolveEvent = (input: z.output<typeof eventInput>, zone: string): 
   return { ...base, allDay: false, start, end: zonedInstant(endDay, zone, ...hm(input.end)) };
 };
 
-type Row = { id: number; title: string; location: string; all_day: number; start_at: string | number; end_at: string | number; remind: number | null };
+type Row = { id: number; title: string; location: string; who: string; notes: string; all_day: number; start_at: string | number; end_at: string | number; remind: number | null };
 const fromRow = (row: Row): FamilyEvent => {
-  const base = { id: row.id, title: row.title, location: row.location, remind: row.remind };
+  const base = { id: row.id, title: row.title, location: row.location, who: row.who, notes: row.notes, remind: row.remind };
   return row.all_day ? { ...base, allDay: true, start: String(row.start_at), end: String(row.end_at) } : { ...base, allDay: false, start: Number(row.start_at), end: Number(row.end_at) };
 };
-const COLUMNS = "id, title, location, all_day, start_at, end_at, remind";
+const COLUMNS = "id, title, location, who, notes, all_day, start_at, end_at, remind";
 
 export const addEvent = (event: NewEvent): FamilyEvent => {
   const { lastInsertRowid } = db
-    .prepare("INSERT INTO events (title, location, all_day, start_at, end_at, remind) VALUES (?, ?, ?, ?, ?, ?)")
-    .run(event.title, event.location, event.allDay ? 1 : 0, event.start, event.end, event.remind);
+    .prepare("INSERT INTO events (title, location, who, notes, all_day, start_at, end_at, remind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(event.title, event.location, event.who, event.notes, event.allDay ? 1 : 0, event.start, event.end, event.remind);
   return { ...event, id: Number(lastInsertRowid) };
 };
+
+// "Catalina: Dentist" where it has to be one line (phone calendars, reminders)
+export const eventLabel = (event: { title: string; who?: string }) => (event.who ? `${event.who}: ${event.title}` : event.title);
 
 export const removeEvent = (id: number) => db.prepare("DELETE FROM events WHERE id = ?").run(id).changes > 0;
 
@@ -84,8 +89,9 @@ export const familyIcs = (events: FamilyEvent[], name: string, now = Date.now())
     lines.push("BEGIN:VEVENT", `UID:family-wall-${event.id}`, `DTSTAMP:${icsInstant(now)}`);
     if (event.allDay) lines.push(`DTSTART;VALUE=DATE:${icsDate(event.start)}`, `DTEND;VALUE=DATE:${icsDate(event.end)}`);
     else lines.push(`DTSTART:${icsInstant(event.start)}`, `DTEND:${icsInstant(event.end)}`);
-    lines.push(`SUMMARY:${icsText(event.title)}`);
+    lines.push(`SUMMARY:${icsText(eventLabel(event))}`);
     if (event.location) lines.push(`LOCATION:${icsText(event.location)}`);
+    if (event.notes) lines.push(`DESCRIPTION:${icsText(event.notes)}`);
     lines.push("END:VEVENT");
   }
   lines.push("END:VCALENDAR");

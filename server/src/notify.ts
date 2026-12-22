@@ -1,4 +1,4 @@
-import { claimDueReminders, type FamilyEvent } from "./family";
+import { claimDueReminders, eventLabel, type FamilyEvent } from "./family";
 import type { Settings } from "./settings";
 import { addDays, dateIn } from "./time";
 
@@ -34,7 +34,7 @@ export const reminderText = (event: FamilyEvent, settings: Settings, now = Date.
   const day =
     date === today ? "Today" : date === addDays(today, 1) ? "Tomorrow" : new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(Date.parse(`${date}T12:00:00Z`));
   const time = event.allDay ? "" : ` at ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hourCycle: settings.clock === "12" ? "h12" : "h23", timeZone: zone }).format(event.start)}`;
-  return `⏰ ${day}${time}: ${event.title}${event.location ? ` (${event.location})` : ""}`;
+  return `⏰ ${day}${time}: ${eventLabel(event)}${event.location ? ` (${event.location})` : ""}${event.notes ? `\n${event.notes}` : ""}`;
 };
 
 const sendDue = async (settings: Settings, log: (message: string) => void) => {

@@ -85,7 +85,29 @@ const MealEditor = ({ pick, meal, onClose }: { pick: MealPick | null; meal: stri
   );
 };
 
-const Week = ({ data, onMeal }: { data: WallResponse; onMeal: (pick: MealPick) => void }) => {
+type Picked = { event: WallResponse["days"][number]["events"][number]; date: string };
+
+const EventDetails = ({ pick, data, onClose }: { pick: Picked | null; data: WallResponse; onClose: () => void }) => {
+  const event = pick?.event;
+  const calendar = data.calendars.find((c) => c.id === event?.calendar);
+  return (
+    <Modal opened={pick !== null} onClose={onClose} title={event?.title ?? ""} centered size="lg">
+      {pick && event && (
+        <div className="wall-details">
+          <div>
+            {weekday(pick.date, "long")} {monthDay(pick.date)}, {event.allDay ? "all day" : eventTime(event.start, event.end, pick.date, data.timezone, data.clock)}
+          </div>
+          {event.who && <div>For {event.who}</div>}
+          {event.location && <div>📍 {event.location}</div>}
+          {event.notes && <div className="wall-details-notes">{event.notes}</div>}
+          {calendar && <div className="wall-muted">{calendar.name}</div>}
+        </div>
+      )}
+    </Modal>
+  );
+};
+
+const Week = ({ data, onMeal, onEvent }: { data: WallResponse; onMeal: (pick: MealPick) => void; onEvent: (pick: Picked) => void }) => {
   const colors = new Map(data.calendars.map((calendar) => [calendar.id, calendar.color]));
   const forecast = new Map((data.weather?.days ?? []).map((day) => [day.date, day]));
   const meals = { lunch: new Map(data.lunches.map((lunch) => [lunch.date, lunch.meal])), dinner: new Map(data.dinners.map((dinner) => [dinner.date, dinner.meal])) };
@@ -115,15 +137,19 @@ const Week = ({ data, onMeal }: { data: WallResponse; onMeal: (pick: MealPick) =
               {shown.map((event, i) => {
                 const color = colors.get(event.calendar) ?? "#888888";
                 return event.allDay ? (
-                  <div key={i} className="wall-event wall-event-allday" style={{ background: `${color}cc` }}>
+                  <button key={i} type="button" className="wall-event wall-event-allday" style={{ background: `${color}cc` }} onClick={() => onEvent({ event, date: day.date })}>
+                    {event.who && <span className="wall-event-who">{event.who} · </span>}
                     {event.title}
-                  </div>
+                  </button>
                 ) : (
-                  <div key={i} className="wall-event" style={{ borderLeftColor: color }}>
+                  <button key={i} type="button" className="wall-event" style={{ borderLeftColor: color }} onClick={() => onEvent({ event, date: day.date })}>
                     <div className="wall-event-time">{eventTime(event.start, event.end, day.date, data.timezone, data.clock)}</div>
-                    <div className="wall-event-title">{event.title}</div>
+                    <div className="wall-event-title">
+                      {event.who && <span className="wall-event-who">{event.who} · </span>}
+                      {event.title}
+                    </div>
                     {event.location && index === 0 && <div className="wall-muted wall-event-where">{event.location}</div>}
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -168,6 +194,7 @@ const Countdowns = ({ data }: { data: WallResponse }) => {
 export const Wall = () => {
   const wall = useQuery({ queryKey: ["wall"], queryFn: fetchWall, refetchInterval: 60_000, retry: true });
   const [mealPick, setMealPick] = useState<MealPick | null>(null);
+  const [eventPick, setEventPick] = useState<Picked | null>(null);
   const data = wall.data;
 
   if (!data) {
@@ -183,7 +210,7 @@ export const Wall = () => {
           {broken.map((calendar) => `${calendar.name}: ${calendar.error}`).join(" · ")}
         </div>
       )}
-      <Week data={data} onMeal={setMealPick} />
+      <Week data={data} onMeal={setMealPick} onEvent={setEventPick} />
       <div className="wall-bottom">
         <Countdowns data={data} />
         <section className="wall-panel">
@@ -195,6 +222,7 @@ export const Wall = () => {
         meal={(mealPick?.kind === "lunch" ? data.lunches : data.dinners).find((meal) => meal.date === mealPick?.date)?.meal ?? ""}
         onClose={() => setMealPick(null)}
       />
+      <EventDetails pick={eventPick} data={data} onClose={() => setEventPick(null)} />
     </div>
   );
 };
