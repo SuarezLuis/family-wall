@@ -25,6 +25,13 @@ export const settingsSchema = z.object({
   unit: z.enum(["F", "C"]).default("F"),
   place: z.string().trim().max(100).default(""),
   stores: z.array(z.string().trim().min(1).max(30)).max(10).default([]),
+  familyName: z.string().trim().min(1).max(40).default("Family"),
+  familyColor: z.string().regex(/^#[0-9a-f]{6}$/i).default("#f59e0b"),
+  // Wall's Telegram bot, for reminders. Secret, like the calendar addresses: never under /api/wall
+  telegramToken: z.string().trim().max(100).default(""),
+  // An ntfy topic, e.g. https://ntfy.sh/our-family-abc or a self-hosted one. Anyone with the URL can read it
+  ntfyUrl: z.union([z.literal(""), z.url({ protocol: /^https?$/ })]).default(""),
+  telegramChats: z.array(z.string().trim().regex(/^-?\d+$/, "Telegram chat ids are numbers")).max(10).default([]),
   latitude: z.number().min(-90).max(90).nullable().default(null),
   longitude: z.number().min(-180).max(180).nullable().default(null),
 });

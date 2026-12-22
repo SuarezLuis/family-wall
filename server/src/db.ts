@@ -18,6 +18,17 @@ db.exec(`
     date TEXT PRIMARY KEY,
     meal TEXT NOT NULL
   );
+  -- The family calendar: start_at and end_at are dates (end exclusive) for all-day events, epoch ms for timed ones
+  CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    location TEXT NOT NULL DEFAULT '',
+    all_day INTEGER NOT NULL,
+    start_at NOT NULL,
+    end_at NOT NULL,
+    remind INTEGER,
+    reminded_at INTEGER
+  );
   CREATE TABLE IF NOT EXISTS lunches (
     date TEXT PRIMARY KEY,
     meal TEXT NOT NULL

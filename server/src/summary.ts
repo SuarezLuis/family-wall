@@ -28,6 +28,7 @@ export const summarize = (board: Board) => {
   const lunches = new Map(board.lunches.map((lunch) => [lunch.date, lunch.meal]));
   const dinners = new Map(board.dinners.map((dinner) => [dinner.date, dinner.meal]));
   const lines = [`Today is ${dayName(board.today)} (${board.today}), timezone ${board.timezone}.`];
+  lines.push(`Events marked [${names.get("family") ?? "Family"} #id] are on the family calendar, which you can add to and remove from; the others are read-only.`);
 
   if (board.weather) lines.push(`Weather now: ${Math.round(board.weather.temperature)}°${board.unit}.`);
   const broken = board.calendars.filter((calendar) => calendar.error);
@@ -42,7 +43,9 @@ export const summarize = (board: Board) => {
       const when = event.allDay
         ? "all day"
         : `${dateIn(event.start, board.timezone) === day.date ? time.format(event.start) : "(continues)"}–${time.format(event.end)}`;
-      lines.push(`- ${when}: ${event.title} [${who}]${event.location ? ` at ${event.location}` : ""}`);
+      const own = event.id === undefined ? "" : ` #${event.id}`;
+      const reminder = event.remind === undefined || event.remind === null ? "" : `, reminder ${event.remind} min before`;
+      lines.push(`- ${when}: ${event.title} [${who}${own}]${event.location ? ` at ${event.location}` : ""}${reminder}`);
     }
     if (day.events.length === 0) lines.push("- nothing on the calendar");
     lines.push(`- lunch: ${lunches.get(day.date) || "not set"}`, `- dinner: ${dinners.get(day.date) || "not set"}`);

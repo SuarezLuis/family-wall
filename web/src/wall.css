@@ -4,8 +4,8 @@
   box-sizing: border-box;
   height: 100vh;
   overflow: hidden;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) 28vh;
+  display: flex;
+  flex-direction: column;
   gap: var(--gap);
   padding: 2vh 1.6vw;
   font-size: min(1.75vh, 1vw);
@@ -78,6 +78,7 @@
   display: grid;
   grid-template-columns: 1.6fr repeat(6, 1fr);
   gap: var(--gap);
+  flex: 1;
   min-height: 0;
 }
 
@@ -190,6 +191,8 @@
 }
 
 .wall-bottom {
+  height: 28vh;
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--gap);

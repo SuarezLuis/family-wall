@@ -177,7 +177,7 @@ export const Wall = () => {
   return (
     <div className="wall">
       <Header data={data} />
-      {data.calendars.length === 0 && <div className="wall-banner">No calendars yet. Add your Google Calendar's secret iCal address in the Family Wall app on your Umbrel.</div>}
+      {data.calendars.length === 1 && data.days.every((day) => day.events.length === 0) && <div className="wall-banner">No calendars yet. Add your Google Calendar's secret iCal address in the Family Wall app on your Umbrel.</div>}
       {broken.length > 0 && (
         <div className="wall-banner">
           {broken.map((calendar) => `${calendar.name}: ${calendar.error}`).join(" · ")}
