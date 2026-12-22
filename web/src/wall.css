@@ -133,6 +133,11 @@
 }
 
 .wall-event {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border: none;
   border-left: 0.35em solid #888;
   background: rgba(255, 255, 255, 0.06);
   border-radius: 0.4em;
@@ -158,6 +163,26 @@
 
 .wall-today .wall-event {
   font-size: 1.15em;
+}
+
+.wall-event-who {
+  color: #f5c66b;
+}
+
+.wall-event-allday .wall-event-who {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.wall-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  font-size: 1.15em;
+}
+
+.wall-details-notes {
+  white-space: pre-wrap;
 }
 
 .wall-event-where {

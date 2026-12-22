@@ -25,7 +25,17 @@ describe("family calendar", () => {
       { ...resolve({ title: "Trip", date: "2027-01-08", endDate: "2027-01-10" }), id: 2 },
     ];
     const back = expandFeed(familyIcs(events, "Family", now), now, now + 30 * 86_400_000, zone);
-    expect(back).toEqual(events.map(({ id: _, remind: __, ...event }) => event));
+    expect(back).toEqual(events.map(({ id: _, remind: __, who: ___, notes: ____, ...event }) => event));
+  });
+
+  it("puts whose event it is in the title and notes in the description", () => {
+    const event = { ...resolve({ title: "Doctor", date: "2027-01-05", start: "10:00", who: "Catalina", notes: "Bring the shot card" }), id: 3 };
+    expect(event).toMatchObject({ who: "Catalina", notes: "Bring the shot card" });
+    const ics = familyIcs([event], "Family");
+    expect(ics).toContain("SUMMARY:Catalina: Doctor\r\n");
+    expect(ics).toContain("DESCRIPTION:Bring the shot card\r\n");
+    const stored = addEvent(event);
+    expect(listEvents(Date.parse("2027-01-04T12:00:00Z")).find((listed) => listed.id === stored.id)).toMatchObject({ who: "Catalina", notes: "Bring the shot card" });
   });
 
   it("sends a reminder once, when it's due, and not after the event is over", () => {

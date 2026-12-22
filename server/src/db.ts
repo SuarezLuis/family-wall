@@ -38,3 +38,7 @@ db.exec(`
 // Added in 0.2.0: which store an item is for ("" = any store)
 const groceryColumns = db.prepare("PRAGMA table_info(groceries)").all() as Array<{ name: string }>;
 if (!groceryColumns.some((column) => column.name === "store")) db.exec("ALTER TABLE groceries ADD COLUMN store TEXT NOT NULL DEFAULT ''");
+
+// Added in 0.4.0: whose event it is, and notes
+const eventColumns = (db.prepare("PRAGMA table_info(events)").all() as Array<{ name: string }>).map((column) => column.name);
+for (const column of ["who", "notes"]) if (!eventColumns.includes(column)) db.exec(`ALTER TABLE events ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);

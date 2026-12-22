@@ -17,6 +17,12 @@ export const calendarSchema = z.object({
   countdowns: z.boolean().default(false),
 });
 
+// Whose events are whose: the wall shows each person's name in their color
+export const personSchema = z.object({
+  name: z.string().trim().min(1, "Give each person a name").max(40),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+});
+
 export const settingsSchema = z.object({
   title: z.string().trim().max(40).default("Family Wall"),
   calendars: z.array(calendarSchema).max(20).default([]),
@@ -24,6 +30,7 @@ export const settingsSchema = z.object({
   clock: z.enum(["12", "24"]).default("12"),
   unit: z.enum(["F", "C"]).default("F"),
   place: z.string().trim().max(100).default(""),
+  people: z.array(personSchema).max(12).default([]),
   stores: z.array(z.string().trim().min(1).max(30)).max(10).default([]),
   familyName: z.string().trim().min(1).max(40).default("Family"),
   familyColor: z.string().regex(/^#[0-9a-f]{6}$/i).default("#f59e0b"),
@@ -37,6 +44,7 @@ export const settingsSchema = z.object({
 });
 
 export type Calendar = z.infer<typeof calendarSchema>;
+export type Person = z.infer<typeof personSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 
 export const DEFAULTS: Settings = settingsSchema.parse({});

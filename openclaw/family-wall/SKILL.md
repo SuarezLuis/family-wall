@@ -20,12 +20,14 @@ This returns plain text: today's date and timezone, the weather, the next 7 days
 The family calendar lives in Family Wall. Its events show in the summary as `[Family #id]` (the name may differ); every other calendar is read-only.
 
 ```sh
-curl -s -X POST http://192.168.0.101:4680/api/wall/events -H 'content-type: application/json' -d '{"title":"Dentist","date":"2026-12-29","start":"15:00","end":"16:00","location":"Smile Dental","remind":60}'
+curl -s -X POST http://192.168.0.101:4680/api/wall/events -H 'content-type: application/json' -d '{"title":"Dentist","date":"2026-12-29","start":"15:00","end":"16:00","who":"Catalina","location":"Smile Dental, 123 Main St","notes":"Bring the insurance card","remind":60}'
 curl -s -X POST http://192.168.0.101:4680/api/wall/events -H 'content-type: application/json' -d '{"title":"Grandma visits","date":"2026-12-26","endDate":"2026-12-28"}'   # all day, through the 28th
 curl -s -X DELETE http://192.168.0.101:4680/api/wall/events/ID
 ```
 
 - `date` and `endDate` are `YYYY-MM-DD`; `start` and `end` are 24-hour `HH:MM` in the family's timezone. Leave out `start` for an all-day event. Leave out `end` and it lasts an hour; an `end` earlier than `start` means after midnight.
+- `who` is whose event it is: one of the "Family members" the summary lists ("Catalina"); the wall shows it before the title in their color. Set it when they say whose it is ("Dr appointment for Catalina") and keep it out of `title`. Anyone not on the list is refused; leave `who` out and say so, or put the name in the title.
+- `location` is the place or address. `notes` is anything else worth remembering (what to bring, a confirmation number); it shows when someone taps the event and in the reminder. Write text without ` -` or `://` (the command is refused), and with no single quotes: write "Catalinas" or leave the apostrophe out.
 - `remind` is minutes before the start; Family Wall sends it to the family's phones (Telegram and ntfy). For an all-day event it counts back from 8:00 that morning, so `720` is 8 PM the night before. Give timed events `"remind": 60` unless they ask for another time or none; give all-day events a reminder only when asked.
 - To change an event, remove it and add it again. Before removing, read the summary and confirm you have the right `#id`.
 - After adding, say back the day, time and reminder you set, so a misheard time gets caught.
