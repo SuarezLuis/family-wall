@@ -2,7 +2,7 @@
 
 Family Wall: personal Umbrel app for a kitchen wall screen. Owner: SuarezLuis. Setup and release steps are in `README.md`.
 
-- `server/src/index.ts` is the whole HTTP API. `ical.ts` expands one .ics feed (recurrences, moved and cancelled instances, undefined zones fall back to the family timezone); `calendar.ts` fetches every 5 minutes and builds the week and countdowns; `kitchen.ts` is groceries and dinners; `weather.ts` is Open-Meteo.
+- `server/src/index.ts` is the whole HTTP API. `ical.ts` expands one .ics feed (recurrences, moved and cancelled instances, undefined zones fall back to the family timezone); `calendar.ts` fetches every 5 minutes and builds the week and countdowns; `kitchen.ts` is groceries (each with an optional store) and meals (a table each for lunch and dinner); `weather.ts` is Open-Meteo.
 - Days are "YYYY-MM-DD" in the settings timezone (`time.ts`), never the container's or the browser's.
 - One web bundle: `main.tsx` shows `Wall` on `/wall`, `SettingsPage` elsewhere.
 - Umbrel's app proxy skips its login for `/wall`, `/assets/*` and `/api/wall*` (`PROXY_AUTH_WHITELIST` in the store entry). Nothing under `/api/wall` may return the calendar addresses; `/api/settings` stays behind the login.

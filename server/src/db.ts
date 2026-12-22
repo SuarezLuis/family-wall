@@ -18,4 +18,12 @@ db.exec(`
     date TEXT PRIMARY KEY,
     meal TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS lunches (
+    date TEXT PRIMARY KEY,
+    meal TEXT NOT NULL
+  );
 `);
+
+// Added in 0.2.0: which store an item is for ("" = any store)
+const groceryColumns = db.prepare("PRAGMA table_info(groceries)").all() as Array<{ name: string }>;
+if (!groceryColumns.some((column) => column.name === "store")) db.exec("ALTER TABLE groceries ADD COLUMN store TEXT NOT NULL DEFAULT ''");
