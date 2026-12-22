@@ -18,6 +18,7 @@ type Board = {
   people: Person[];
   stores: string[];
   groceries: Grocery[];
+  history?: { lunches: Meal[]; dinners: Meal[] };
 };
 
 const dayName = (date: string) => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(Date.parse(`${date}T12:00:00Z`));
@@ -48,12 +49,22 @@ export const summarize = (board: Board) => {
         : `${dateIn(event.start, board.timezone) === day.date ? time.format(event.start) : "(continues)"}–${time.format(event.end)}`;
       const own = event.id === undefined ? "" : ` #${event.id}`;
       const reminder = event.remind === undefined || event.remind === null ? "" : `, reminder ${event.remind} min before`;
+      const unit = { daily: "days", weekly: "weeks", monthly: "months", yearly: "years" };
+      const repeats = event.repeat ? `, repeats ${event.every && event.every > 1 ? `every ${event.every} ${unit[event.repeat]}` : event.repeat}${event.until ? ` until ${event.until}` : ""}` : "";
       const forWhom = event.who ? ` (for ${event.who})` : "";
       const notes = event.notes ? `; notes: ${event.notes.replace(/\s*\n\s*/g, " / ")}` : "";
-      lines.push(`- ${when}: ${event.title}${forWhom} [${who}${own}]${event.location ? ` at ${event.location}` : ""}${reminder}${notes}`);
+      lines.push(`- ${when}: ${event.title}${forWhom} [${who}${own}]${event.location ? ` at ${event.location}` : ""}${reminder}${repeats}${notes}`);
     }
     if (day.events.length === 0) lines.push("- nothing on the calendar");
     lines.push(`- lunch: ${lunches.get(day.date) || "not set"}`, `- dinner: ${dinners.get(day.date) || "not set"}`);
+  }
+
+  if (board.history) {
+    const past = board.history.lunches.map((lunch, i) => ({ date: lunch.date, lunch: lunch.meal, dinner: board.history?.dinners[i]?.meal ?? "" }));
+    const eaten = past.filter((day) => day.lunch || day.dinner);
+    lines.push("", "## Meals, last 4 weeks");
+    for (const day of eaten) lines.push(`- ${dayName(day.date)}: ${[day.lunch && `lunch ${day.lunch}`, day.dinner && `dinner ${day.dinner}`].filter(Boolean).join("; ")}`);
+    if (eaten.length === 0) lines.push("- none recorded");
   }
 
   lines.push("", "## Countdowns");

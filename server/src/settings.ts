@@ -30,6 +30,9 @@ export const settingsSchema = z.object({
   clock: z.enum(["12", "24"]).default("12"),
   unit: z.enum(["F", "C"]).default("F"),
   place: z.string().trim().max(100).default(""),
+  // The wall goes dark between these ("HH:MM", both or neither)
+  nightFrom: z.union([z.literal(""), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)]).default(""),
+  nightTo: z.union([z.literal(""), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)]).default(""),
   people: z.array(personSchema).max(12).default([]),
   stores: z.array(z.string().trim().min(1).max(30)).max(10).default([]),
   familyName: z.string().trim().min(1).max(40).default("Family"),

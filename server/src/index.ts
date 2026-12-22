@@ -4,9 +4,11 @@ import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { z } from "zod";
 import { calendarBoard, refreshCalendars, startCalendarSync } from "./calendar";
-import { addEvent, eventInput, familyIcs, listEvents, removeEvent, resolveEvent } from "./family";
+import { addEvent, eventInput, familyIcs, getEvent, listEvents, removeEvent, resolveEvent, reviseEvent, updateEvent } from "./family";
+import { backupSchema, exportAll, restoreAll } from "./backup";
 import { addGrocery, clearDoneGroceries, listGroceries, listMeals, MEALS, removeGrocery, setGroceryDone, setMeal } from "./kitchen";
-import { loadSettings, saveSettings, settingsSchema } from "./settings";
+import { loadSettings, saveSettings, settingsSchema, type Person } from "./settings";
+import { addDays } from "./time";
 import { notify, startReminders } from "./notify";
 import { summarize } from "./summary";
 import { geocode, readWeather, type Weather } from "./weather";
@@ -62,6 +64,8 @@ const wall = async () => {
     weather,
     weatherError,
     people: settings.people,
+    nightFrom: settings.nightFrom,
+    nightTo: settings.nightTo,
     stores: settings.stores,
     groceries: listGroceries(),
     lunches: listMeals("lunch", board.today, 7),
@@ -74,7 +78,12 @@ export type WallResponse = Awaited<ReturnType<typeof wall>>;
 app.get("/api/wall", wall);
 
 // The same board as plain text, for an agent
-app.get("/api/wall/summary", async (_request, reply) => reply.type("text/plain; charset=utf-8").send(summarize(await wall())));
+app.get("/api/wall/summary", async (_request, reply) => {
+  const board = await wall();
+  const from = addDays(board.today, -28);
+  const history = { lunches: listMeals("lunch", from, 28), dinners: listMeals("dinner", from, 28) };
+  return reply.type("text/plain; charset=utf-8").send(summarize({ ...board, history }));
+});
 
 const groceryName = z.object({ name: z.string().trim().min(1).max(80), store: z.string().trim().max(30).default("") });
 const groceryDone = z.object({ done: z.boolean() });
@@ -123,13 +132,36 @@ for (const kind of ["lunch", "dinner"] as const) {
   });
 }
 
+// A family member's name as settings spell it; undefined when there's no one by that name
+const personNamed = (who: string, people: Person[]) => (who ? people.find((person) => person.name.toLowerCase() === who.trim().toLowerCase())?.name : "");
+const noSuchPerson = (who: string, people: Person[]) => ({ error: `No one called "${who}". Family: ${people.map((person) => person.name).join(", ") || "none set up"}` });
+
 app.post("/api/wall/events", async (request, reply) => {
   const parsed = eventInput.safeParse(request.body);
   if (!parsed.success) return reply.code(400).send({ error: z.prettifyError(parsed.error) });
   const { people, timezone } = loadSettings();
-  const who = parsed.data.who && people.find((person) => person.name.toLowerCase() === parsed.data.who.toLowerCase())?.name;
-  if (who === undefined) return reply.code(400).send({ error: `No one called "${parsed.data.who}". Family: ${people.map((person) => person.name).join(", ") || "none set up"}` });
+  const who = personNamed(parsed.data.who, people);
+  if (who === undefined) return reply.code(400).send(noSuchPerson(parsed.data.who, people));
   return addEvent(resolveEvent({ ...parsed.data, who }, timezone));
+});
+
+// Change some of an event's fields (a repeating event changes as a whole); null clears one
+app.patch("/api/wall/events/:id", async (request, reply) => {
+  const id = idParam.safeParse(request.params);
+  if (!id.success) return reply.code(400).send({ error: "Bad event id" });
+  const old = getEvent(id.data.id);
+  if (!old) return reply.code(404).send({ error: "No family event with that id" });
+  const changes = z.record(z.string(), z.unknown()).safeParse(request.body);
+  if (!changes.success) return reply.code(400).send({ error: "Send the fields to change as a JSON object" });
+  const { people, timezone } = loadSettings();
+  if (typeof changes.data.who === "string") {
+    const who = personNamed(changes.data.who, people);
+    if (who === undefined) return reply.code(400).send(noSuchPerson(changes.data.who, people));
+    changes.data.who = who;
+  }
+  const revised = reviseEvent(old, changes.data, timezone);
+  if (!revised.success) return reply.code(400).send({ error: z.prettifyError(revised.error) });
+  return updateEvent(old.id, revised.data);
 });
 
 app.delete("/api/wall/events/:id", async (request, reply) => {
@@ -140,7 +172,20 @@ app.delete("/api/wall/events/:id", async (request, reply) => {
 });
 
 // For phones to subscribe to (webcal://…/api/wall/family.ics)
-app.get("/api/wall/family.ics", async (_request, reply) => reply.type("text/calendar; charset=utf-8").send(familyIcs(listEvents(), loadSettings().familyName)));
+app.get("/api/wall/family.ics", async (_request, reply) => reply.type("text/calendar; charset=utf-8").send(familyIcs(listEvents(), loadSettings().familyName, loadSettings().timezone)));
+
+// Everything typed into Family Wall as one file. It holds the secrets too, so it stays behind the login
+app.get("/api/backup", async (_request, reply) =>
+  reply.header("content-disposition", `attachment; filename="family-wall-${new Date().toISOString().slice(0, 10)}.json"`).send(exportAll()),
+);
+
+app.post("/api/restore", { bodyLimit: 20 * 1024 * 1024 }, async (request, reply) => {
+  const parsed = backupSchema.safeParse(request.body);
+  if (!parsed.success) return reply.code(400).send({ error: "That isn't a Family Wall backup" });
+  restoreAll(parsed.data);
+  await refreshCalendars(loadSettings());
+  return { ok: true };
+});
 
 // The settings page's "Send a test" button: tries every reminder channel with the settings on screen
 app.post("/api/notify-test", async (request, reply) => {

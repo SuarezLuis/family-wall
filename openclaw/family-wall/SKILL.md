@@ -22,6 +22,8 @@ The family calendar lives in Family Wall. Its events show in the summary as `[Fa
 ```sh
 curl -s -X POST http://192.168.0.101:4680/api/wall/events -H 'content-type: application/json' -d '{"title":"Dentist","date":"2026-12-29","start":"15:00","end":"16:00","who":"Catalina","location":"Smile Dental, 123 Main St","notes":"Bring the insurance card","remind":60}'
 curl -s -X POST http://192.168.0.101:4680/api/wall/events -H 'content-type: application/json' -d '{"title":"Grandma visits","date":"2026-12-26","endDate":"2026-12-28"}'   # all day, through the 28th
+curl -s -X POST http://192.168.0.101:4680/api/wall/events -H 'content-type: application/json' -d '{"title":"Soccer practice","date":"2027-01-05","start":"17:00","end":"18:30","who":"Catalina","repeat":"weekly","until":"2027-05-25","remind":60}'
+curl -s -X PATCH http://192.168.0.101:4680/api/wall/events/ID -H 'content-type: application/json' -d '{"start":"16:00"}'   # change only what is sent
 curl -s -X DELETE http://192.168.0.101:4680/api/wall/events/ID
 ```
 
@@ -29,9 +31,10 @@ curl -s -X DELETE http://192.168.0.101:4680/api/wall/events/ID
 - `who` is whose event it is: one of the "Family members" the summary lists ("Catalina"); the wall shows it before the title in their color. Set it when they say whose it is ("Dr appointment for Catalina") and keep it out of `title`. Anyone not on the list is refused; leave `who` out and say so, or put the name in the title.
 - `location` is the place or address. `notes` is anything else worth remembering (what to bring, a confirmation number); it shows when someone taps the event and in the reminder. Write text without ` -` or `://` (the command is refused), and with no single quotes: write "Catalinas" or leave the apostrophe out.
 - `remind` is minutes before the start; Family Wall sends it to the family's phones (Telegram and ntfy). For an all-day event it counts back from 8:00 that morning, so `720` is 8 PM the night before. Give timed events `"remind": 60` unless they ask for another time or none; give all-day events a reminder only when asked.
-- To change an event, remove it and add it again. Before removing, read the summary and confirm you have the right `#id`.
-- After adding, say back the day, time and reminder you set, so a misheard time gets caught.
-- Repeating events aren't supported: add each one, or suggest putting it on Google Calendar.
+- `repeat` is `daily`, `weekly`, `monthly` or `yearly`, starting on `date`; `every` is the interval (`"every":2` with weekly is every other week); `until` is the last date, left out for no end. A repeating event shows in the summary on each of its days with the same `#id`.
+- To change an event, PATCH it with only the fields that change. `null` clears one (`"remind":null`, `"who":null`, `"repeat":null`, `"start":null` makes it all day). Moving `date` or `start` without a new `end` keeps its length. A change to a repeating event changes every time it repeats; there's no changing just one.
+- Before changing or removing, read the summary and confirm you have the right `#id`.
+- After adding or changing, say back the day, time, repeat and reminder, so a misheard time gets caught.
 
 ## Groceries
 
@@ -53,6 +56,8 @@ When asked what's on a store's list, give that store's items plus the ones with 
 curl -s -X PUT http://192.168.0.101:4680/api/wall/dinners/2026-12-24 -H 'content-type: application/json' -d '{"meal":"Tacos"}'        # "" clears it
 curl -s -X PUT http://192.168.0.101:4680/api/wall/lunches/2026-12-24 -H 'content-type: application/json' -d '{"meal":"Sandwiches"}'   # same for lunch
 ```
+
+The summary's "Meals, last 4 weeks" lists what the family ate. Use it to answer "what did we have last week?" and, when asked for ideas, to suggest something they liked but haven't had lately. When they pick a meal, offer to add what it needs to a store's list.
 
 Dates are `YYYY-MM-DD` in the family's timezone, which is shown at the top of the summary. Turn "tomorrow" or "Friday" into a date using the summary's "Today is …" line, not your own clock.
 

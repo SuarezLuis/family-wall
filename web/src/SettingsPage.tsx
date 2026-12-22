@@ -10,6 +10,7 @@ import {
   Code,
   ColorInput,
   Container,
+  FileButton,
   Grid,
   Group,
   Loader,
@@ -25,7 +26,7 @@ import {
 } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { fetchSettings, fetchWall, saveSettings, setMeal, testNotify } from "./api";
+import { fetchSettings, fetchWall, restoreBackup, saveSettings, setMeal, testNotify } from "./api";
 import { monthDay, weekday } from "./format";
 import { Groceries } from "./Groceries";
 
@@ -54,6 +55,14 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
     },
   });
   const test = useMutation({ mutationFn: testNotify });
+  const restore = useMutation({
+    mutationFn: async (file: File) => restoreBackup(JSON.parse(await file.text())),
+    onSuccess: async () => {
+      const fresh = await queryClient.fetchQuery({ queryKey: ["settings"], queryFn: fetchSettings });
+      setForm(fresh);
+      await queryClient.invalidateQueries();
+    },
+  });
   const setCalendar = (index: number, changes: Partial<Calendar>) =>
     setForm((current) => ({ ...current, calendars: current.calendars.map((calendar, i) => (i === index ? { ...calendar, ...changes } : calendar)) }));
 
@@ -221,6 +230,16 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
             <SegmentedControl data={[{ value: "F", label: "°F" }, { value: "C", label: "°C" }]} value={form.unit} onChange={(unit) => setForm({ ...form, unit: unit as Settings["unit"] })} />
           </div>
         </Group>
+        <Group grow>
+          <TextInput
+            type="time"
+            label="Dark from"
+            description="The wall shows only a dim clock until the morning; a tap wakes it."
+            value={form.nightFrom}
+            onChange={(event) => setForm({ ...form, nightFrom: event.currentTarget.value })}
+          />
+          <TextInput type="time" label="Until" description="Leave both empty to keep it on." value={form.nightTo} onChange={(event) => setForm({ ...form, nightTo: event.currentTarget.value })} />
+        </Group>
         {save.error && (
           <Alert color="red" title="Couldn't save">
             <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
@@ -233,6 +252,33 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
           <Button onClick={() => save.mutate(form)} loading={save.isPending}>
             Save
           </Button>
+        </Group>
+
+        <Title order={3} mt="md">
+          Backup
+        </Title>
+        <Text size="sm" c="dimmed">
+          One file with the settings (calendar addresses and the bot token included, so keep it private), the family calendar, meals and grocery lists.
+        </Text>
+        <Group>
+          <Button component="a" href="/api/backup" variant="default">
+            Download a backup
+          </Button>
+          <FileButton
+            accept="application/json,.json"
+            onChange={(file) => {
+              if (!file || !window.confirm("Replace everything in Family Wall with this backup?")) return;
+              restore.mutate(file);
+            }}
+          >
+            {(props) => (
+              <Button {...props} variant="default" color="red" loading={restore.isPending}>
+                Restore from a backup
+              </Button>
+            )}
+          </FileButton>
+          {restore.isSuccess && <Text c="green">Restored</Text>}
+          {restore.error && <Text c="red">{restore.error.message}</Text>}
         </Group>
       </Stack>
     </Card>

@@ -42,3 +42,11 @@ if (!groceryColumns.some((column) => column.name === "store")) db.exec("ALTER TA
 // Added in 0.4.0: whose event it is, and notes
 const eventColumns = (db.prepare("PRAGMA table_info(events)").all() as Array<{ name: string }>).map((column) => column.name);
 for (const column of ["who", "notes"]) if (!eventColumns.includes(column)) db.exec(`ALTER TABLE events ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+// Added in 0.4.0: repeating events, and which occurrence was last reminded (its start, as text)
+if (!eventColumns.includes("repeats")) {
+  db.exec(`ALTER TABLE events ADD COLUMN repeats TEXT;
+    ALTER TABLE events ADD COLUMN repeat_every INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE events ADD COLUMN repeat_until TEXT;
+    ALTER TABLE events ADD COLUMN reminded_for TEXT;
+    UPDATE events SET reminded_for = start_at WHERE reminded_at IS NOT NULL;`);
+}

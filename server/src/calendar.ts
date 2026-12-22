@@ -1,10 +1,10 @@
-import { listEvents } from "./family";
+import { expandEvent, listEvents, toInput, type EventInput, type FamilyEvent } from "./family";
 import { expandFeed, type Occurrence } from "./ical";
 import type { Calendar, Settings } from "./settings";
 import { addDays, dateIn, daysBetween, startOfDay } from "./time";
 
-// id, who, notes and remind are set on the family calendar's own events
-export type WallEvent = Occurrence & { calendar: string; id?: number; who?: string; notes?: string; remind?: number | null };
+// The family calendar's own events carry their details, and `form`: the whole series as an edit starts from it
+export type WallEvent = Occurrence & { calendar: string } & Partial<Omit<FamilyEvent, keyof Occurrence>> & { form?: EventInput };
 export type Day = { date: string; events: WallEvent[] };
 export type Countdown = { title: string; calendar: string; date: string; days: number };
 export type FeedStatus = { id: string; name: string; color: string; error: string | null; fetchedAt: number | null };
@@ -104,7 +104,11 @@ export const FAMILY_ID = "family";
 
 export const calendarBoard = (settings: Settings, now = Date.now()) => {
   const today = dateIn(now, settings.timezone);
-  const events = [...allEvents(settings), ...listEvents(now).map((event) => ({ ...event, calendar: FAMILY_ID }))];
+  const zone = settings.timezone;
+  const family = listEvents(now).flatMap((event) =>
+    expandEvent(event, now - 2 * DAY, now + AHEAD_DAYS * DAY, zone).map((occurrence) => ({ ...occurrence, calendar: FAMILY_ID, form: toInput(event, zone) })),
+  );
+  const events = [...allEvents(settings), ...family];
   return {
     today,
     days: buildDays(events, today, 7, settings.timezone),
