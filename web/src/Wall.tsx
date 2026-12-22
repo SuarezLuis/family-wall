@@ -109,6 +109,7 @@ const EventDetails = ({ pick, data, onClose }: { pick: Picked | null; data: Wall
 
 const Week = ({ data, onMeal, onEvent }: { data: WallResponse; onMeal: (pick: MealPick) => void; onEvent: (pick: Picked) => void }) => {
   const colors = new Map(data.calendars.map((calendar) => [calendar.id, calendar.color]));
+  const people = new Map(data.people.map((person) => [person.name, person.color]));
   const forecast = new Map((data.weather?.days ?? []).map((day) => [day.date, day]));
   const meals = { lunch: new Map(data.lunches.map((lunch) => [lunch.date, lunch.meal])), dinner: new Map(data.dinners.map((dinner) => [dinner.date, dinner.meal])) };
   return (
@@ -145,7 +146,11 @@ const Week = ({ data, onMeal, onEvent }: { data: WallResponse; onMeal: (pick: Me
                   <button key={i} type="button" className="wall-event" style={{ borderLeftColor: color }} onClick={() => onEvent({ event, date: day.date })}>
                     <div className="wall-event-time">{eventTime(event.start, event.end, day.date, data.timezone, data.clock)}</div>
                     <div className="wall-event-title">
-                      {event.who && <span className="wall-event-who">{event.who} · </span>}
+                      {event.who && (
+                        <span className="wall-event-who" style={{ color: people.get(event.who) }}>
+                          {event.who} ·{" "}
+                        </span>
+                      )}
                       {event.title}
                     </div>
                     {event.location && index === 0 && <div className="wall-muted wall-event-where">{event.location}</div>}

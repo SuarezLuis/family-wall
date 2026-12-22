@@ -13,7 +13,7 @@ describe("summarize", () => {
           date: "2026-12-21",
           events: [
             { calendar: "fam", title: "Trip", location: "", allDay: true, start: "2026-12-21", end: "2026-12-22" },
-            { calendar: "fam", title: "Soccer", location: "Field 3", allDay: false, start: Date.parse("2026-12-21T23:00:00Z"), end: Date.parse("2026-12-22T00:00:00Z") },
+            { calendar: "fam", title: "Soccer", location: "Field 3", who: "Catalina", notes: "Shin guards", allDay: false, start: Date.parse("2026-12-21T23:00:00Z"), end: Date.parse("2026-12-22T00:00:00Z") },
           ],
         },
       ],
@@ -22,6 +22,7 @@ describe("summarize", () => {
       weather: null,
       lunches: [],
       dinners: [{ date: "2026-12-21", meal: "Tacos" }],
+      people: [{ name: "Catalina", color: "#ec4899" }],
       stores: ["Costco"],
       groceries: [
         { id: 7, name: "Milk", store: "", done: false },
@@ -29,7 +30,8 @@ describe("summarize", () => {
       ],
     });
     expect(text).toContain("- all day: Trip [Family]");
-    expect(text).toContain("- 5:00 PM–6:00 PM: Soccer [Family] at Field 3");
+    expect(text).toContain('Family members (for "who"): Catalina.');
+    expect(text).toContain("- 5:00 PM–6:00 PM: Soccer (for Catalina) [Family] at Field 3; notes: Shin guards");
     expect(text).toContain("- lunch: not set\n- dinner: Tacos");
     expect(text).toContain("- 7: Milk\n");
     expect(text).toContain("- 8: Eggs, Costco");

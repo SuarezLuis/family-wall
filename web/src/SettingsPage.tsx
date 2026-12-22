@@ -112,6 +112,50 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
           <ColorInput label="Color" value={form.familyColor} swatches={PALETTE} onChange={(familyColor) => setForm({ ...form, familyColor })} w={140} />
         </Group>
         <Title order={3} mt="md">
+          Family members
+        </Title>
+        <Text size="sm" c="dimmed">
+          Wall can mark an event as someone's ("Dr appointment for Catalina"); the wall shows their name in their color.
+        </Text>
+        {form.people.map((person, index) => (
+          <Group key={index} align="end" wrap="nowrap">
+            <TextInput
+              label="Name"
+              placeholder="Catalina"
+              value={person.name}
+              onChange={(event) => {
+                const name = event.currentTarget.value;
+                setForm((current) => ({ ...current, people: current.people.map((p, i) => (i === index ? { ...p, name } : p)) }));
+              }}
+              style={{ flex: 1 }}
+            />
+            <ColorInput
+              label="Color"
+              value={person.color}
+              swatches={PALETTE}
+              onChange={(color) => setForm((current) => ({ ...current, people: current.people.map((p, i) => (i === index ? { ...p, color } : p)) }))}
+              w={140}
+            />
+            <ActionIcon
+              variant="subtle"
+              color="red"
+              size="lg"
+              mb={4}
+              aria-label={`Remove ${person.name || "person"}`}
+              onClick={() => setForm((current) => ({ ...current, people: current.people.filter((_, i) => i !== index) }))}
+            >
+              ×
+            </ActionIcon>
+          </Group>
+        ))}
+        <Button
+          variant="default"
+          disabled={form.people.length >= 12}
+          onClick={() => setForm((current) => ({ ...current, people: [...current.people, { name: "", color: PALETTE[(current.people.length + 4) % PALETTE.length] ?? "#ec4899" }] }))}
+        >
+          Add a person
+        </Button>
+        <Title order={3} mt="md">
           Reminders
         </Title>
         <Text size="sm" c="dimmed">

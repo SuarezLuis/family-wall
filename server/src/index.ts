@@ -61,6 +61,7 @@ const wall = async () => {
     ...board,
     weather,
     weatherError,
+    people: settings.people,
     stores: settings.stores,
     groceries: listGroceries(),
     lunches: listMeals("lunch", board.today, 7),
@@ -125,7 +126,10 @@ for (const kind of ["lunch", "dinner"] as const) {
 app.post("/api/wall/events", async (request, reply) => {
   const parsed = eventInput.safeParse(request.body);
   if (!parsed.success) return reply.code(400).send({ error: z.prettifyError(parsed.error) });
-  return addEvent(resolveEvent(parsed.data, loadSettings().timezone));
+  const { people, timezone } = loadSettings();
+  const who = parsed.data.who && people.find((person) => person.name.toLowerCase() === parsed.data.who.toLowerCase())?.name;
+  if (who === undefined) return reply.code(400).send({ error: `No one called "${parsed.data.who}". Family: ${people.map((person) => person.name).join(", ") || "none set up"}` });
+  return addEvent(resolveEvent({ ...parsed.data, who }, timezone));
 });
 
 app.delete("/api/wall/events/:id", async (request, reply) => {

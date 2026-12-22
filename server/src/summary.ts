@@ -1,6 +1,7 @@
 import type { Countdown, Day, FeedStatus } from "./calendar";
 import type { Grocery, Meal } from "./kitchen";
 import { dateIn } from "./time";
+import type { Person } from "./settings";
 import type { Weather } from "./weather";
 
 type Board = {
@@ -14,6 +15,7 @@ type Board = {
   weather: Weather | null;
   lunches: Meal[];
   dinners: Meal[];
+  people: Person[];
   stores: string[];
   groceries: Grocery[];
 };
@@ -30,6 +32,7 @@ export const summarize = (board: Board) => {
   const lines = [`Today is ${dayName(board.today)} (${board.today}), timezone ${board.timezone}.`];
   lines.push(`Events marked [${names.get("family") ?? "Family"} #id] are on the family calendar, which you can add to and remove from; the others are read-only.`);
 
+  if (board.people.length > 0) lines.push(`Family members (for "who"): ${board.people.map((person) => person.name).join(", ")}.`);
   if (board.weather) lines.push(`Weather now: ${Math.round(board.weather.temperature)}°${board.unit}.`);
   const broken = board.calendars.filter((calendar) => calendar.error);
   if (broken.length > 0) lines.push(`Calendars that couldn't be read: ${broken.map((calendar) => `${calendar.name} (${calendar.error})`).join("; ")}.`);
