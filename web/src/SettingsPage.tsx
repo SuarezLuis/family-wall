@@ -32,7 +32,8 @@ const ZONES = Intl.supportedValuesOf("timeZone");
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const newCalendar = (index: number): Calendar => ({
-  id: crypto.randomUUID().slice(0, 8),
+  // Not crypto.randomUUID: it only exists on https or localhost, and Umbrel serves the app over plain http
+  id: Math.random().toString(36).slice(2, 10),
   name: "",
   color: PALETTE[index % PALETTE.length] ?? "#3b82f6",
   url: "",
