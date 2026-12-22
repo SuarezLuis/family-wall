@@ -24,6 +24,7 @@ export const settingsSchema = z.object({
   clock: z.enum(["12", "24"]).default("12"),
   unit: z.enum(["F", "C"]).default("F"),
   place: z.string().trim().max(100).default(""),
+  stores: z.array(z.string().trim().min(1).max(30)).max(10).default([]),
   latitude: z.number().min(-90).max(90).nullable().default(null),
   longitude: z.number().min(-180).max(180).nullable().default(null),
 });

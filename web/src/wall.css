@@ -163,8 +163,14 @@
   font-size: 0.85em;
 }
 
-.wall-dinner {
+.wall-meals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
   margin-top: 0.6em;
+}
+
+.wall-meal {
   text-align: left;
   font: inherit;
   color: #f1efe9;
@@ -177,7 +183,7 @@
   white-space: nowrap;
 }
 
-.wall-dinner-empty {
+.wall-meal-empty {
   color: #8d8fa0;
   background: transparent;
   border: 1px dashed rgba(255, 255, 255, 0.15);
@@ -240,9 +246,16 @@
   margin-top: 0.6em;
 }
 
+.wall-panel .groceries {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .grocery-items-large {
+  flex: 1;
+  min-height: 0;
   flex-flow: column wrap;
-  max-height: 15vh;
   column-gap: 1.2em;
   align-content: flex-start;
 }
@@ -264,6 +277,11 @@
 
 .grocery-items-large .grocery-name {
   font-size: 1.2em;
+}
+
+.grocery-store {
+  opacity: 0.55;
+  font-size: 0.85em;
 }
 
 .grocery-done .grocery-name {

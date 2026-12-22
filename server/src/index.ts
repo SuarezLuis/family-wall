@@ -4,7 +4,7 @@ import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { z } from "zod";
 import { calendarBoard, refreshCalendars, startCalendarSync } from "./calendar";
-import { addGrocery, clearDoneGroceries, listDinners, listGroceries, removeGrocery, setDinner, setGroceryDone } from "./kitchen";
+import { addGrocery, clearDoneGroceries, listGroceries, listMeals, MEALS, removeGrocery, setGroceryDone, setMeal } from "./kitchen";
 import { loadSettings, saveSettings, settingsSchema } from "./settings";
 import { summarize } from "./summary";
 import { geocode, readWeather, type Weather } from "./weather";
@@ -59,8 +59,10 @@ const wall = async () => {
     ...board,
     weather,
     weatherError,
+    stores: settings.stores,
     groceries: listGroceries(),
-    dinners: listDinners(board.today, 7),
+    lunches: listMeals("lunch", board.today, 7),
+    dinners: listMeals("dinner", board.today, 7),
   };
 };
 
@@ -71,7 +73,7 @@ app.get("/api/wall", wall);
 // The same board as plain text, for an agent
 app.get("/api/wall/summary", async (_request, reply) => reply.type("text/plain; charset=utf-8").send(summarize(await wall())));
 
-const groceryName = z.object({ name: z.string().trim().min(1).max(80) });
+const groceryName = z.object({ name: z.string().trim().min(1).max(80), store: z.string().trim().max(30).default("") });
 const groceryDone = z.object({ done: z.boolean() });
 const idParam = z.object({ id: z.coerce.number().int().positive() });
 const dateParam = z.object({ date: z.iso.date() });
@@ -80,7 +82,10 @@ const meal = z.object({ meal: z.string().trim().max(120) });
 app.post("/api/wall/groceries", async (request, reply) => {
   const parsed = groceryName.safeParse(request.body);
   if (!parsed.success) return reply.code(400).send({ error: "Type what to buy" });
-  addGrocery(parsed.data.name);
+  const { stores } = loadSettings();
+  const store = parsed.data.store && stores.find((name) => name.toLowerCase() === parsed.data.store.toLowerCase());
+  if (store === undefined) return reply.code(400).send({ error: `No store called "${parsed.data.store}". Stores: ${stores.join(", ") || "none set up"}` });
+  addGrocery(parsed.data.name, store);
   return listGroceries();
 });
 
@@ -104,13 +109,16 @@ app.post("/api/wall/groceries/clear", async () => {
   return listGroceries();
 });
 
-app.put("/api/wall/dinners/:date", async (request, reply) => {
-  const date = dateParam.safeParse(request.params);
-  const body = meal.safeParse(request.body);
-  if (!date.success || !body.success) return reply.code(400).send({ error: "Bad dinner" });
-  setDinner(date.data.date, body.data.meal);
-  return { ok: true };
-});
+// PUT /api/wall/lunches/:date and /api/wall/dinners/:date
+for (const kind of ["lunch", "dinner"] as const) {
+  app.put(`/api/wall/${MEALS[kind]}/:date`, async (request, reply) => {
+    const date = dateParam.safeParse(request.params);
+    const body = meal.safeParse(request.body);
+    if (!date.success || !body.success) return reply.code(400).send({ error: `Bad ${kind}` });
+    setMeal(kind, date.data.date, body.data.meal);
+    return { ok: true };
+  });
+}
 
 // One page app: /wall and / both load index.html
 const web = fileURLToPath(new URL("../../web/dist", import.meta.url));

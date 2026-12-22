@@ -1,8 +1,9 @@
+import type { MealKind } from "@family-wall/server/kitchen";
 import type { WallResponse } from "@family-wall/server/index";
 import { Button, Group, Modal, TextInput } from "@mantine/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { fetchWall, setDinner } from "./api";
+import { fetchWall, setMeal } from "./api";
 import { clockTime, dayNumber, eventTime, monthDay, weekday } from "./format";
 import { Groceries } from "./Groceries";
 import { weatherIcon } from "./weatherIcons";
@@ -50,17 +51,20 @@ const Header = ({ data }: { data: WallResponse }) => {
   );
 };
 
-const DinnerEditor = ({ date, meal, onClose }: { date: string | null; meal: string; onClose: () => void }) => {
+type MealPick = { kind: MealKind; date: string };
+const MEAL_LABEL = { lunch: "Lunch", dinner: "Dinner" };
+
+const MealEditor = ({ pick, meal, onClose }: { pick: MealPick | null; meal: string; onClose: () => void }) => {
   const [value, setValue] = useState(meal);
   const queryClient = useQueryClient();
-  useEffect(() => setValue(meal), [meal, date]);
+  useEffect(() => setValue(meal), [meal, pick]);
   const save = async (next: string) => {
-    if (date) await setDinner(date, next);
+    if (pick) await setMeal(pick.kind, pick.date, next);
     await queryClient.invalidateQueries({ queryKey: ["wall"] });
     onClose();
   };
   return (
-    <Modal opened={date !== null} onClose={onClose} title={date ? `Dinner, ${weekday(date, "long")} ${monthDay(date)}` : ""} centered size="lg">
+    <Modal opened={pick !== null} onClose={onClose} title={pick ? `${MEAL_LABEL[pick.kind]}, ${weekday(pick.date, "long")} ${monthDay(pick.date)}` : ""} centered size="lg">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -81,15 +85,14 @@ const DinnerEditor = ({ date, meal, onClose }: { date: string | null; meal: stri
   );
 };
 
-const Week = ({ data, onDinner }: { data: WallResponse; onDinner: (date: string) => void }) => {
+const Week = ({ data, onMeal }: { data: WallResponse; onMeal: (pick: MealPick) => void }) => {
   const colors = new Map(data.calendars.map((calendar) => [calendar.id, calendar.color]));
   const forecast = new Map((data.weather?.days ?? []).map((day) => [day.date, day]));
-  const dinners = new Map(data.dinners.map((dinner) => [dinner.date, dinner.meal]));
+  const meals = { lunch: new Map(data.lunches.map((lunch) => [lunch.date, lunch.meal])), dinner: new Map(data.dinners.map((dinner) => [dinner.date, dinner.meal])) };
   return (
     <section className="wall-week">
       {data.days.map((day, index) => {
         const sky = forecast.get(day.date);
-        const meal = dinners.get(day.date) ?? "";
         // Today drops what's already over, so the evening still fits
         const now = Date.now();
         const shown = index === 0 ? day.events.filter((event) => event.allDay || event.end > now || (event.end === event.start && event.start > now - 3_600_000)) : day.events;
@@ -124,9 +127,16 @@ const Week = ({ data, onDinner }: { data: WallResponse; onDinner: (date: string)
                 );
               })}
             </div>
-            <button type="button" className={meal ? "wall-dinner" : "wall-dinner wall-dinner-empty"} onClick={() => onDinner(day.date)}>
-              🍽 {meal || "Add dinner"}
-            </button>
+            <div className="wall-meals">
+              {(["lunch", "dinner"] as const).map((kind) => {
+                const meal = meals[kind].get(day.date) ?? "";
+                return (
+                  <button key={kind} type="button" className={meal ? "wall-meal" : "wall-meal wall-meal-empty"} onClick={() => onMeal({ kind, date: day.date })}>
+                    {kind === "lunch" ? "🥪" : "🍽"} {meal || `Add ${kind}`}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         );
       })}
@@ -157,7 +167,7 @@ const Countdowns = ({ data }: { data: WallResponse }) => {
 
 export const Wall = () => {
   const wall = useQuery({ queryKey: ["wall"], queryFn: fetchWall, refetchInterval: 60_000, retry: true });
-  const [dinnerDate, setDinnerDate] = useState<string | null>(null);
+  const [mealPick, setMealPick] = useState<MealPick | null>(null);
   const data = wall.data;
 
   if (!data) {
@@ -173,14 +183,18 @@ export const Wall = () => {
           {broken.map((calendar) => `${calendar.name}: ${calendar.error}`).join(" · ")}
         </div>
       )}
-      <Week data={data} onDinner={setDinnerDate} />
+      <Week data={data} onMeal={setMealPick} />
       <div className="wall-bottom">
         <Countdowns data={data} />
         <section className="wall-panel">
-          <Groceries items={data.groceries} large />
+          <Groceries items={data.groceries} stores={data.stores} large />
         </section>
       </div>
-      <DinnerEditor date={dinnerDate} meal={data.dinners.find((dinner) => dinner.date === dinnerDate)?.meal ?? ""} onClose={() => setDinnerDate(null)} />
+      <MealEditor
+        pick={mealPick}
+        meal={(mealPick?.kind === "lunch" ? data.lunches : data.dinners).find((meal) => meal.date === mealPick?.date)?.meal ?? ""}
+        onClose={() => setMealPick(null)}
+      />
     </div>
   );
 };

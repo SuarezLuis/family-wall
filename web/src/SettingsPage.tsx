@@ -1,3 +1,4 @@
+import type { MealKind } from "@family-wall/server/kitchen";
 import type { Calendar, Settings } from "@family-wall/server/settings";
 import {
   ActionIcon,
@@ -13,6 +14,7 @@ import {
   Loader,
   SegmentedControl,
   Select,
+  TagsInput,
   Stack,
   Switch,
   Text,
@@ -21,7 +23,7 @@ import {
 } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { fetchSettings, fetchWall, saveSettings, setDinner } from "./api";
+import { fetchSettings, fetchWall, saveSettings, setMeal } from "./api";
 import { monthDay, weekday } from "./format";
 import { Groceries } from "./Groceries";
 
@@ -106,6 +108,14 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
           value={form.place}
           onChange={(event) => setForm({ ...form, place: event.currentTarget.value })}
         />
+        <TagsInput
+          label="Stores"
+          description="Each store gets its own shopping list tab. Press Enter after each one."
+          placeholder="Costco, Walmart, HEB"
+          maxTags={10}
+          value={form.stores}
+          onChange={(stores) => setForm({ ...form, stores })}
+        />
         <Group>
           <div>
             <Text size="sm" fw={500} mb={4}>
@@ -138,17 +148,16 @@ const SettingsForm = ({ settings }: { settings: Settings }) => {
   );
 };
 
-const DinnerRow = ({ date, meal }: { date: string; meal: string }) => {
+const MealInput = ({ kind, date, meal }: { kind: MealKind; date: string; meal: string }) => {
   const [value, setValue] = useState(meal);
   const queryClient = useQueryClient();
   const save = useMutation({
-    mutationFn: () => setDinner(date, value.trim()),
+    mutationFn: () => setMeal(kind, date, value.trim()),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["wall"] }),
   });
   return (
     <TextInput
-      label={`${weekday(date, "long")}, ${monthDay(date)}`}
-      placeholder="What's for dinner?"
+      placeholder={kind === "lunch" ? "Lunch" : "Dinner"}
       value={value}
       onChange={(event) => setValue(event.currentTarget.value)}
       onBlur={() => value.trim() !== meal && save.mutate()}
@@ -173,7 +182,7 @@ export const SettingsPage = () => {
         </Group>
         <Text c="dimmed" size="sm">
           Point the wall screen's browser at <Anchor href="/wall">{`${window.location.origin}/wall`}</Anchor>. It opens without your Umbrel password
-          and shows the calendars, weather, dinners and groceries, but never the calendar addresses.
+          and shows the calendars, weather, meals and groceries, but never the calendar addresses.
         </Text>
         {settings.error && <Alert color="red">{settings.error.message}</Alert>}
         {wall.data && wall.data.calendars.length > 0 && (
@@ -191,13 +200,26 @@ export const SettingsPage = () => {
             <Stack>
               <Card withBorder>
                 <Title order={4} mb="xs">
-                  Dinners this week
+                  Meals this week
                 </Title>
                 <Stack gap="xs">
-                  {wall.data?.dinners.map((dinner) => <DinnerRow key={`${dinner.date}-${dinner.meal}`} date={dinner.date} meal={dinner.meal} />)}
+                  {wall.data?.dinners.map((dinner, i) => {
+                    const lunch = wall.data.lunches[i]?.meal ?? "";
+                    return (
+                      <div key={dinner.date}>
+                        <Text size="sm" fw={500} mb={4}>
+                          {weekday(dinner.date, "long")}, {monthDay(dinner.date)}
+                        </Text>
+                        <Group grow gap="xs">
+                          <MealInput key={`lunch-${lunch}`} kind="lunch" date={dinner.date} meal={lunch} />
+                          <MealInput key={`dinner-${dinner.meal}`} kind="dinner" date={dinner.date} meal={dinner.meal} />
+                        </Group>
+                      </div>
+                    );
+                  })}
                 </Stack>
               </Card>
-              <Card withBorder>{wall.data && <Groceries items={wall.data.groceries} />}</Card>
+              <Card withBorder>{wall.data && <Groceries items={wall.data.groceries} stores={wall.data.stores} />}</Card>
             </Stack>
           </Grid.Col>
         </Grid>

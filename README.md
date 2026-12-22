@@ -1,9 +1,9 @@
 # Family Wall
 
-An Umbrel app for a kitchen wall screen: the family's Google calendars for the week, the weather, countdowns, this week's dinners and the grocery list. Inspired by NetworkChuck's [The Burrow](https://github.com/theNetworkChuck/the-burrow), built small.
+An Umbrel app for a kitchen wall screen: the family's Google calendars for the week, the weather, countdowns, this week's lunches and dinners, and a grocery list per store. Inspired by NetworkChuck's [The Burrow](https://github.com/theNetworkChuck/the-burrow), built small.
 
-- **`/wall`**: the board, sized for any landscape screen (a TV, a touch monitor, a Fire tablet). Tap a day's dinner to set it; tap a grocery to check it off. It opens without the Umbrel password so the wall device needs no login.
-- **`/`**: settings, behind Umbrel's login. Calendars, timezone, weather place, and the same dinners and groceries for phones.
+- **`/wall`**: the board, sized for any landscape screen (a TV, a touch monitor, a Fire tablet). Tap a day's lunch or dinner to set it; tap a grocery to check it off. It opens without the Umbrel password so the wall device needs no login.
+- **`/`**: settings, behind Umbrel's login. Calendars, timezone, weather place, stores, and the same meals and groceries for phones.
 
 ## Setup
 
@@ -12,11 +12,11 @@ An Umbrel app for a kitchen wall screen: the family's Google calendars for the w
 3. Set the timezone and a town or zip code for the weather (Open-Meteo, no key).
 4. On the wall device, open `http://umbrel.local:4680/wall` full screen. On a Fire or Android tablet, Fully Kiosk Browser keeps it on and full screen.
 
-The board refreshes every minute and the calendars every 5 minutes. Anyone on your network can open `/wall` and change dinners and groceries; the calendar addresses stay on the signed-in page.
+The board refreshes every minute and the calendars every 5 minutes. Anyone on your network can open `/wall` and change meals and groceries; the calendar addresses stay on the signed-in page.
 
 ## Agent (OpenClaw)
 
-`openclaw/family-wall/SKILL.md` teaches an OpenClaw agent to read the board through `GET /api/wall/summary` (plain text with local times) and to change groceries and dinners. Copy that folder to `/data/.openclaw/workspace/skills/` in the OpenClaw app, and change the address in it if the app isn't at `192.168.0.101:4680`.
+`openclaw/family-wall/SKILL.md` teaches an OpenClaw agent to read the board through `GET /api/wall/summary` (plain text with local times) and to change groceries and meals. Copy that folder to `/data/.openclaw/workspace/skills/` in the OpenClaw app, and change the address in it if the app isn't at `192.168.0.101:4680`.
 
 ## Development
 

@@ -20,12 +20,18 @@ describe("summarize", () => {
       countdowns: [],
       calendars: [{ id: "fam", name: "Family", color: "#000000", error: null, fetchedAt: 1 }],
       weather: null,
+      lunches: [],
       dinners: [{ date: "2026-12-21", meal: "Tacos" }],
-      groceries: [{ id: 7, name: "Milk", done: false }],
+      stores: ["Costco"],
+      groceries: [
+        { id: 7, name: "Milk", store: "", done: false },
+        { id: 8, name: "Eggs", store: "Costco", done: false },
+      ],
     });
     expect(text).toContain("- all day: Trip [Family]");
     expect(text).toContain("- 5:00 PM–6:00 PM: Soccer [Family] at Field 3");
-    expect(text).toContain("- dinner: Tacos");
-    expect(text).toContain("- 7: Milk");
+    expect(text).toContain("- lunch: not set\n- dinner: Tacos");
+    expect(text).toContain("- 7: Milk\n");
+    expect(text).toContain("- 8: Eggs, Costco");
   });
 });

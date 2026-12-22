@@ -1,5 +1,5 @@
 import type { Countdown, Day, FeedStatus } from "./calendar";
-import type { Dinner, Grocery } from "./kitchen";
+import type { Grocery, Meal } from "./kitchen";
 import { dateIn } from "./time";
 import type { Weather } from "./weather";
 
@@ -12,7 +12,9 @@ type Board = {
   countdowns: Countdown[];
   calendars: FeedStatus[];
   weather: Weather | null;
-  dinners: Dinner[];
+  lunches: Meal[];
+  dinners: Meal[];
+  stores: string[];
   groceries: Grocery[];
 };
 
@@ -23,7 +25,8 @@ export const summarize = (board: Board) => {
   const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hourCycle: board.clock === "12" ? "h12" : "h23", timeZone: board.timezone });
   const names = new Map(board.calendars.map((calendar) => [calendar.id, calendar.name]));
   const sky = new Map((board.weather?.days ?? []).map((day) => [day.date, day]));
-  const meals = new Map(board.dinners.map((dinner) => [dinner.date, dinner.meal]));
+  const lunches = new Map(board.lunches.map((lunch) => [lunch.date, lunch.meal]));
+  const dinners = new Map(board.dinners.map((dinner) => [dinner.date, dinner.meal]));
   const lines = [`Today is ${dayName(board.today)} (${board.today}), timezone ${board.timezone}.`];
 
   if (board.weather) lines.push(`Weather now: ${Math.round(board.weather.temperature)}°${board.unit}.`);
@@ -42,15 +45,16 @@ export const summarize = (board: Board) => {
       lines.push(`- ${when}: ${event.title} [${who}]${event.location ? ` at ${event.location}` : ""}`);
     }
     if (day.events.length === 0) lines.push("- nothing on the calendar");
-    lines.push(`- dinner: ${meals.get(day.date) || "not set"}`);
+    lines.push(`- lunch: ${lunches.get(day.date) || "not set"}`, `- dinner: ${dinners.get(day.date) || "not set"}`);
   }
 
   lines.push("", "## Countdowns");
   for (const countdown of board.countdowns) lines.push(`- ${countdown.title}: ${countdown.days === 0 ? "today" : `in ${countdown.days} days`} (${countdown.date})`);
   if (board.countdowns.length === 0) lines.push("- none");
 
-  lines.push("", "## Groceries (id: item)");
-  for (const item of board.groceries) lines.push(`- ${item.id}: ${item.name}${item.done ? " (checked off)" : ""}`);
+  lines.push("", "## Groceries (id: item, store)");
+  if (board.stores.length > 0) lines.push(`Stores: ${board.stores.join(", ")}. Items with no store can be bought anywhere.`);
+  for (const item of board.groceries) lines.push(`- ${item.id}: ${item.name}${item.store ? `, ${item.store}` : ""}${item.done ? " (checked off)" : ""}`);
   if (board.groceries.length === 0) lines.push("- the list is empty");
 
   return `${lines.join("\n")}\n`;

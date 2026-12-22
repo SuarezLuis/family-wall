@@ -1,5 +1,5 @@
 import type { WallResponse } from "@family-wall/server/index";
-import type { Grocery } from "@family-wall/server/kitchen";
+import type { Grocery, MealKind } from "@family-wall/server/kitchen";
 import type { Settings } from "@family-wall/server/settings";
 
 const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
@@ -22,8 +22,8 @@ export const fetchWall = () => request<WallResponse>("/api/wall");
 export const fetchSettings = () => request<Settings>("/api/settings");
 export const saveSettings = (settings: Settings) => request<Settings>("/api/settings", json("PUT", settings));
 
-export const addGrocery = (name: string) => request<Grocery[]>("/api/wall/groceries", json("POST", { name }));
+export const addGrocery = (name: string, store: string) => request<Grocery[]>("/api/wall/groceries", json("POST", { name, store }));
 export const setGroceryDone = (id: number, done: boolean) => request<Grocery[]>(`/api/wall/groceries/${id}`, json("PATCH", { done }));
 export const removeGrocery = (id: number) => request<Grocery[]>(`/api/wall/groceries/${id}`, json("DELETE"));
 export const clearDoneGroceries = () => request<Grocery[]>("/api/wall/groceries/clear", json("POST"));
-export const setDinner = (date: string, meal: string) => request<{ ok: true }>(`/api/wall/dinners/${date}`, json("PUT", { meal }));
+export const setMeal = (kind: MealKind, date: string, meal: string) => request<{ ok: true }>(`/api/wall/${kind === "lunch" ? "lunches" : "dinners"}/${date}`, json("PUT", { meal }));
