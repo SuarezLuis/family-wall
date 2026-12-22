@@ -14,6 +14,10 @@ An Umbrel app for a kitchen wall screen: the family's Google calendars for the w
 
 The board refreshes every minute and the calendars every 5 minutes. Anyone on your network can open `/wall` and change dinners and groceries; the calendar addresses stay on the signed-in page.
 
+## Agent (OpenClaw)
+
+`openclaw/family-wall/SKILL.md` teaches an OpenClaw agent to read the board through `GET /api/wall/summary` (plain text with local times) and to change groceries and dinners. Copy that folder to `/data/.openclaw/workspace/skills/` in the OpenClaw app, and change the address in it if the app isn't at `192.168.0.101:4680`.
+
 ## Development
 
 Node 26, npm workspaces (`server/`, `web/`). Fastify, SQLite through Node's built-in `node:sqlite`, `ical.js` for the feeds, React + Mantine for the pages.

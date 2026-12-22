@@ -6,6 +6,7 @@ import { z } from "zod";
 import { calendarBoard, refreshCalendars, startCalendarSync } from "./calendar";
 import { addGrocery, clearDoneGroceries, listDinners, listGroceries, removeGrocery, setDinner, setGroceryDone } from "./kitchen";
 import { loadSettings, saveSettings, settingsSchema } from "./settings";
+import { summarize } from "./summary";
 import { geocode, readWeather, type Weather } from "./weather";
 
 const port = Number(process.env.PORT ?? 4680);
@@ -66,6 +67,9 @@ const wall = async () => {
 export type WallResponse = Awaited<ReturnType<typeof wall>>;
 
 app.get("/api/wall", wall);
+
+// The same board as plain text, for an agent
+app.get("/api/wall/summary", async (_request, reply) => reply.type("text/plain; charset=utf-8").send(summarize(await wall())));
 
 const groceryName = z.object({ name: z.string().trim().min(1).max(80) });
 const groceryDone = z.object({ done: z.boolean() });
