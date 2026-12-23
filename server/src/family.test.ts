@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exportAll, restoreAll } from "./backup";
 import { addEvent, claimDueReminders, eventInput, expandEvent, familyIcs, getEvent, listEvents, removeEvent, resolveEvent, reviseEvent } from "./family";
 import { expandFeed } from "./ical";
+import { monthGrid } from "./calendar";
 import { inWindow, zonedInstant } from "./time";
 
 const zone = "America/Chicago";
@@ -87,4 +88,10 @@ describe("family calendar", () => {
   it("finds night windows that wrap past midnight", () => {
     expect([inWindow("23:00", "22:00", "06:00"), inWindow("05:59", "22:00", "06:00"), inWindow("06:00", "22:00", "06:00"), inWindow("13:00", "12:00", "14:00")]).toEqual([true, true, false, true]);
   });
+});
+
+it("month grid covers whole weeks from Sunday", () => {
+  expect(monthGrid("2026-12-23")).toEqual({ start: "2026-11-29", count: 35 });
+  expect(monthGrid("2026-08-31")).toEqual({ start: "2026-07-26", count: 42 });
+  expect(monthGrid("2026-02-10")).toEqual({ start: "2026-02-01", count: 28 });
 });

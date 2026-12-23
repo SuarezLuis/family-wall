@@ -12,6 +12,8 @@ export type FeedStatus = { id: string; name: string; color: string; error: strin
 const DAY = 86_400_000;
 const REFRESH_MS = 5 * 60_000;
 const AHEAD_DAYS = 100;
+// far enough back for the first row of the month grid
+const BEHIND_DAYS = 42;
 
 type Feed = { url: string; fetchedAt: number | null; error: string | null; items: Occurrence[] };
 const feeds = new Map<string, Feed>();
@@ -38,7 +40,7 @@ const refreshOne = async (calendar: Calendar, zone: string) => {
   const kept = feed?.url === calendar.url ? feed : { url: calendar.url, fetchedAt: null, error: null, items: [] };
   try {
     const now = Date.now();
-    const items = expandFeed(await fetchFeed(calendar.url), now - 2 * DAY, now + AHEAD_DAYS * DAY, zone);
+    const items = expandFeed(await fetchFeed(calendar.url), now - BEHIND_DAYS * DAY, now + AHEAD_DAYS * DAY, zone);
     feeds.set(calendar.id, { url: calendar.url, fetchedAt: now, error: null, items });
   } catch (error) {
     // Keep what the wall already shows; a feed that's down for a minute shouldn't blank the week
@@ -100,17 +102,27 @@ export const buildCountdowns = (events: WallEvent[], calendars: Calendar[], toda
   return [...soonest.values()].sort((a, b) => a.days - b.days || a.title.localeCompare(b.title)).slice(0, limit);
 };
 
+// The month grid as Google shows it: whole weeks, Sunday first, covering the month of `today`
+export const monthGrid = (today: string) => {
+  const first = `${today.slice(0, 8)}01`;
+  const lead = new Date(`${first}T00:00:00Z`).getUTCDay();
+  const length = daysBetween(first, `${addDays(first, 31).slice(0, 8)}01`);
+  return { start: addDays(first, -lead), count: Math.ceil((lead + length) / 7) * 7 };
+};
+
 export const FAMILY_ID = "family";
 
 export const calendarBoard = (settings: Settings, now = Date.now()) => {
   const today = dateIn(now, settings.timezone);
   const zone = settings.timezone;
   const family = listEvents(now).flatMap((event) =>
-    expandEvent(event, now - 2 * DAY, now + AHEAD_DAYS * DAY, zone).map((occurrence) => ({ ...occurrence, calendar: FAMILY_ID, form: toInput(event, zone) })),
+    expandEvent(event, now - BEHIND_DAYS * DAY, now + AHEAD_DAYS * DAY, zone).map((occurrence) => ({ ...occurrence, calendar: FAMILY_ID, form: toInput(event, zone) })),
   );
   const events = [...allEvents(settings), ...family];
+  const grid = monthGrid(today);
   return {
     today,
+    month: buildDays(events, grid.start, grid.count, zone),
     days: buildDays(events, today, 7, settings.timezone),
     countdowns: buildCountdowns(events, settings.calendars, today, settings.timezone),
     calendars: [{ id: FAMILY_ID, name: settings.familyName, color: settings.familyColor, error: null, fetchedAt: now }, ...feedStatus(settings)],

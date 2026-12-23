@@ -51,6 +51,12 @@
   color: #d8d6cf;
 }
 
+.wall-center {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
 .wall-title {
   font-size: 1.4em;
   color: #a6a8b8;
@@ -359,4 +365,68 @@
   font-size: 12vw;
   border: none;
   cursor: pointer;
+}
+
+.wall-week-one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.wall-week-one .wall-event {
+  font-size: 1.5em;
+}
+
+.wall-month {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.6vh;
+}
+
+.wall-month-name {
+  text-align: center;
+  color: #a6a8b8;
+}
+
+.wall-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  min-height: 0;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 0.6em;
+  padding: 0.3em 0.5em;
+}
+
+.wall-cell-out {
+  opacity: 0.4;
+}
+
+.wall-cell-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.wall-month-event {
+  font: inherit;
+  font-size: 0.85em;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border: none;
+  border-left: 0.3em solid #888;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 0.3em;
+  padding: 0.05em 0.4em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wall-month-more {
+  font-size: 0.8em;
 }

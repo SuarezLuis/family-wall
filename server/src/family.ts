@@ -31,7 +31,8 @@ export type NewEvent = Occurrence & Repeat & { who: string; notes: string; remin
 export type FamilyEvent = NewEvent & { id: number };
 
 const DAY = 86_400_000;
-const KEEP_PAST_MS = 30 * DAY;
+// longer than the month grid reaches back
+const KEEP_PAST_MS = 45 * DAY;
 const HOUR = 3_600_000;
 const hm = (time: string) => time.split(":").map(Number) as [number, number];
 
