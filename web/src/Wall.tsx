@@ -26,11 +26,11 @@ const Header = ({ data }: { data: WallResponse }) => {
   const today = weather?.days[0];
   return (
     <header className="wall-header">
-      <div>
-        <div className="wall-clock">{clockTime(now, data.timezone, data.clock)}</div>
-        <div className="wall-date">
+      <div className="wall-now">
+        <span className="wall-clock">{clockTime(now, data.timezone, data.clock)}</span>
+        <span className="wall-date">
           {weekday(data.today, "long")}, {monthDay(data.today)}
-        </div>
+        </span>
       </div>
       <div className="wall-title">{data.title}</div>
       {weather && current && (
@@ -38,17 +38,15 @@ const Header = ({ data }: { data: WallResponse }) => {
           <span className="wall-weather-icon" title={current.label}>
             {current.icon}
           </span>
-          <div>
-            <div className="wall-weather-temp">{Math.round(weather.temperature)}°</div>
-            {today && (
-              <div className="wall-muted">
-                {current.label} · H {Math.round(today.high)}° L {Math.round(today.low)}°
-              </div>
-            )}
-          </div>
+          <span className="wall-weather-temp">{Math.round(weather.temperature)}°</span>
+          {today && (
+            <span className="wall-muted">
+              {current.label} · H {Math.round(today.high)}° L {Math.round(today.low)}°
+            </span>
+          )}
         </div>
       )}
-      {!weather && data.weatherError && <div className="wall-muted">Weather: {data.weatherError}</div>}
+      {!weather && data.weatherError && <div className="wall-muted wall-weather">Weather: {data.weatherError}</div>}
     </header>
   );
 };

@@ -32,15 +32,22 @@
   align-items: center;
 }
 
+.wall-now {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  white-space: nowrap;
+}
+
 .wall-clock {
-  font-size: 4.6em;
+  font-size: 2.2em;
   font-weight: 300;
   line-height: 1;
   letter-spacing: -0.02em;
 }
 
 .wall-date {
-  font-size: 1.6em;
+  font-size: 1.2em;
   color: #d8d6cf;
 }
 
@@ -54,16 +61,18 @@
 .wall-weather {
   justify-self: end;
   display: flex;
-  align-items: center;
+  align-items: baseline;
+  white-space: nowrap;
   gap: 0.6em;
 }
 
 .wall-weather-icon {
-  font-size: 3.6em;
+  font-size: 1.8em;
+  align-self: center;
 }
 
 .wall-weather-temp {
-  font-size: 3em;
+  font-size: 2.2em;
   font-weight: 300;
   line-height: 1;
 }
@@ -76,7 +85,7 @@
 
 .wall-week {
   display: grid;
-  grid-template-columns: 1.6fr repeat(6, 1fr);
+  grid-template-columns: minmax(0, 1.6fr) repeat(6, minmax(0, 1fr));
   gap: var(--gap);
   flex: 1;
   min-height: 0;
@@ -98,6 +107,7 @@
 
 .wall-day-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0.4em;
   margin-bottom: 0.6em;
