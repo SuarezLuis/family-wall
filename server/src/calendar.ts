@@ -11,9 +11,9 @@ export type FeedStatus = { id: string; name: string; color: string; error: strin
 
 const DAY = 86_400_000;
 const REFRESH_MS = 5 * 60_000;
-const AHEAD_DAYS = 100;
-// far enough back for the first row of the month grid
-const BEHIND_DAYS = 42;
+// how far the day and month views can page
+const AHEAD_DAYS = 400;
+const BEHIND_DAYS = 120;
 
 type Feed = { url: string; fetchedAt: number | null; error: string | null; items: Occurrence[] };
 const feeds = new Map<string, Feed>();
@@ -102,27 +102,24 @@ export const buildCountdowns = (events: WallEvent[], calendars: Calendar[], toda
   return [...soonest.values()].sort((a, b) => a.days - b.days || a.title.localeCompare(b.title)).slice(0, limit);
 };
 
-// The month grid as Google shows it: whole weeks, Sunday first, covering the month of `today`
-export const monthGrid = (today: string) => {
-  const first = `${today.slice(0, 8)}01`;
-  const lead = new Date(`${first}T00:00:00Z`).getUTCDay();
-  const length = daysBetween(first, `${addDays(first, 31).slice(0, 8)}01`);
-  return { start: addDays(first, -lead), count: Math.ceil((lead + length) / 7) * 7 };
-};
-
 export const FAMILY_ID = "family";
 
-export const calendarBoard = (settings: Settings, now = Date.now()) => {
-  const today = dateIn(now, settings.timezone);
+const boardEvents = (settings: Settings, now: number): WallEvent[] => {
   const zone = settings.timezone;
   const family = listEvents(now).flatMap((event) =>
     expandEvent(event, now - BEHIND_DAYS * DAY, now + AHEAD_DAYS * DAY, zone).map((occurrence) => ({ ...occurrence, calendar: FAMILY_ID, form: toInput(event, zone) })),
   );
-  const events = [...allEvents(settings), ...family];
-  const grid = monthGrid(today);
+  return [...allEvents(settings), ...family];
+};
+
+// Any stretch of days, for paging the day and month views
+export const calendarDays = (settings: Settings, from: string, count: number, now = Date.now()) => buildDays(boardEvents(settings, now), from, count, settings.timezone);
+
+export const calendarBoard = (settings: Settings, now = Date.now()) => {
+  const today = dateIn(now, settings.timezone);
+  const events = boardEvents(settings, now);
   return {
     today,
-    month: buildDays(events, grid.start, grid.count, zone),
     days: buildDays(events, today, 7, settings.timezone),
     countdowns: buildCountdowns(events, settings.calendars, today, settings.timezone),
     calendars: [{ id: FAMILY_ID, name: settings.familyName, color: settings.familyColor, error: null, fetchedAt: now }, ...feedStatus(settings)],

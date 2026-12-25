@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { z } from "zod";
-import { calendarBoard, refreshCalendars, startCalendarSync } from "./calendar";
+import { calendarBoard, calendarDays, refreshCalendars, startCalendarSync } from "./calendar";
 import { addEvent, eventInput, familyIcs, getEvent, listEvents, removeEvent, resolveEvent, reviseEvent, updateEvent } from "./family";
 import { backupSchema, exportAll, restoreAll } from "./backup";
 import { addGrocery, clearDoneGroceries, listGroceries, listMeals, MEALS, removeGrocery, setGroceryDone, setMeal } from "./kitchen";
@@ -84,6 +84,17 @@ app.get("/api/wall/summary", async (_request, reply) => {
   const history = { lunches: listMeals("lunch", from, 28), dinners: listMeals("dinner", from, 28) };
   return reply.type("text/plain; charset=utf-8").send(summarize({ ...board, history }));
 });
+
+// GET /api/wall/days?from=YYYY-MM-DD&count=N: the day and month views away from this week
+const daysQuery = z.object({ from: z.iso.date(), count: z.coerce.number().int().min(1).max(42) });
+app.get("/api/wall/days", async (request, reply) => {
+  const query = daysQuery.safeParse(request.query);
+  if (!query.success) return reply.code(400).send({ error: "Give from=YYYY-MM-DD and count=1..42" });
+  const { from, count } = query.data;
+  return { days: calendarDays(loadSettings(), from, count), lunches: listMeals("lunch", from, count), dinners: listMeals("dinner", from, count) };
+});
+
+export type DaysResponse = { days: ReturnType<typeof calendarDays>; lunches: ReturnType<typeof listMeals>; dinners: ReturnType<typeof listMeals> };
 
 const groceryName = z.object({ name: z.string().trim().min(1).max(80), store: z.string().trim().max(30).default("") });
 const groceryDone = z.object({ done: z.boolean() });

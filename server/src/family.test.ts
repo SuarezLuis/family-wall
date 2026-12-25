@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exportAll, restoreAll } from "./backup";
 import { addEvent, claimDueReminders, eventInput, expandEvent, familyIcs, getEvent, listEvents, removeEvent, resolveEvent, reviseEvent } from "./family";
 import { expandFeed } from "./ical";
-import { monthGrid } from "./calendar";
-import { inWindow, zonedInstant } from "./time";
+import { columns, inWindow, monthGrid, zonedInstant } from "./time";
 
 const zone = "America/Chicago";
 const resolve = (input: object) => resolveEvent(eventInput.parse(input), zone);
@@ -94,4 +93,15 @@ it("month grid covers whole weeks from Sunday", () => {
   expect(monthGrid("2026-12-23")).toEqual({ start: "2026-11-29", count: 35 });
   expect(monthGrid("2026-08-31")).toEqual({ start: "2026-07-26", count: 42 });
   expect(monthGrid("2026-02-10")).toEqual({ start: "2026-02-01", count: 28 });
+});
+
+it("lays overlapping events side by side", () => {
+  // 9-10 and 9:30-11 overlap, 10:30-12 overlaps the second only, 13-14 stands alone
+  const laid = columns([{ start: 540, end: 600 }, { start: 570, end: 660 }, { start: 630, end: 720 }, { start: 780, end: 840 }]);
+  expect(laid.map(({ col, cols }) => ({ col, cols }))).toEqual([
+    { col: 0, cols: 2 },
+    { col: 1, cols: 2 },
+    { col: 0, cols: 2 },
+    { col: 0, cols: 1 },
+  ]);
 });
