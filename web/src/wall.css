@@ -51,6 +51,12 @@
   color: #d8d6cf;
 }
 
+.wall-center {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
 .wall-title {
   font-size: 1.4em;
   color: #a6a8b8;
@@ -359,4 +365,160 @@
   font-size: 12vw;
   border: none;
   cursor: pointer;
+}
+
+.wall-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.wall-nav button,
+.wall-cell-day,
+.wall-month-more {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.wall-nav button {
+  min-width: 1.8em;
+  height: 1.8em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 1.1em;
+}
+
+.wall-nav .wall-nav-today {
+  padding: 0 0.8em;
+  font-size: 0.9em;
+}
+
+.wall-nav-label {
+  font-size: 1.2em;
+  font-weight: 600;
+  margin: 0 0.3em;
+}
+
+.wall-dayview {
+  flex: 1;
+  gap: 0.5em;
+}
+
+.wall-dayview .wall-day-head {
+  justify-content: space-between;
+  margin-bottom: 0;
+}
+
+.wall-allday {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+.wall-timeline {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.wall-hour {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.75em;
+  color: #8a8c99;
+  line-height: 1.4;
+}
+
+.wall-timeline .wall-event {
+  position: absolute;
+  overflow: hidden;
+  min-height: 1.4em;
+}
+
+.wall-now-line {
+  position: absolute;
+  left: 4.5em;
+  right: 0;
+  border-top: 2px solid rgb(249, 115, 98);
+}
+
+.wall-meals-row {
+  flex-direction: row;
+}
+
+.wall-meals-row .wall-meal {
+  flex: 1;
+}
+
+.wall-monthview {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6vh;
+}
+
+.wall-month {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.6vh;
+}
+
+.wall-month-name {
+  text-align: center;
+  color: #a6a8b8;
+}
+
+.wall-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  min-height: 0;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 0.6em;
+  padding: 0.3em 0.5em;
+}
+
+.wall-cell-out {
+  opacity: 0.4;
+}
+
+.wall-cell-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.wall-month-event {
+  font: inherit;
+  font-size: 0.85em;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border: none;
+  border-left: 0.3em solid #888;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 0.3em;
+  padding: 0.05em 0.4em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+.wall-month-more {
+  font-size: 0.8em;
+  color: #a6a8b8;
+  text-align: left;
 }

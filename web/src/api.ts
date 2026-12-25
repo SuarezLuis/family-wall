@@ -1,4 +1,4 @@
-import type { WallResponse } from "@family-wall/server/index";
+import type { DaysResponse, WallResponse } from "@family-wall/server/index";
 import type { EventInput, FamilyEvent } from "@family-wall/server/family";
 import type { Grocery, MealKind } from "@family-wall/server/kitchen";
 import type { Settings } from "@family-wall/server/settings";
@@ -20,6 +20,7 @@ const json = (method: string, body?: unknown): RequestInit => ({
 });
 
 export const fetchWall = () => request<WallResponse>("/api/wall");
+export const fetchDays = (from: string, count: number) => request<DaysResponse>(`/api/wall/days?from=${from}&count=${count}`);
 export const fetchSettings = () => request<Settings>("/api/settings");
 export const testNotify = (settings: Settings) => request<{ sent: number }>("/api/notify-test", json("POST", settings));
 export const saveSettings = (settings: Settings) => request<Settings>("/api/settings", json("PUT", settings));

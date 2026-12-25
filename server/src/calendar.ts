@@ -11,7 +11,9 @@ export type FeedStatus = { id: string; name: string; color: string; error: strin
 
 const DAY = 86_400_000;
 const REFRESH_MS = 5 * 60_000;
-const AHEAD_DAYS = 100;
+// how far the day and month views can page
+const AHEAD_DAYS = 400;
+const BEHIND_DAYS = 120;
 
 type Feed = { url: string; fetchedAt: number | null; error: string | null; items: Occurrence[] };
 const feeds = new Map<string, Feed>();
@@ -38,7 +40,7 @@ const refreshOne = async (calendar: Calendar, zone: string) => {
   const kept = feed?.url === calendar.url ? feed : { url: calendar.url, fetchedAt: null, error: null, items: [] };
   try {
     const now = Date.now();
-    const items = expandFeed(await fetchFeed(calendar.url), now - 2 * DAY, now + AHEAD_DAYS * DAY, zone);
+    const items = expandFeed(await fetchFeed(calendar.url), now - BEHIND_DAYS * DAY, now + AHEAD_DAYS * DAY, zone);
     feeds.set(calendar.id, { url: calendar.url, fetchedAt: now, error: null, items });
   } catch (error) {
     // Keep what the wall already shows; a feed that's down for a minute shouldn't blank the week
@@ -102,13 +104,20 @@ export const buildCountdowns = (events: WallEvent[], calendars: Calendar[], toda
 
 export const FAMILY_ID = "family";
 
-export const calendarBoard = (settings: Settings, now = Date.now()) => {
-  const today = dateIn(now, settings.timezone);
+const boardEvents = (settings: Settings, now: number): WallEvent[] => {
   const zone = settings.timezone;
   const family = listEvents(now).flatMap((event) =>
-    expandEvent(event, now - 2 * DAY, now + AHEAD_DAYS * DAY, zone).map((occurrence) => ({ ...occurrence, calendar: FAMILY_ID, form: toInput(event, zone) })),
+    expandEvent(event, now - BEHIND_DAYS * DAY, now + AHEAD_DAYS * DAY, zone).map((occurrence) => ({ ...occurrence, calendar: FAMILY_ID, form: toInput(event, zone) })),
   );
-  const events = [...allEvents(settings), ...family];
+  return [...allEvents(settings), ...family];
+};
+
+// Any stretch of days, for paging the day and month views
+export const calendarDays = (settings: Settings, from: string, count: number, now = Date.now()) => buildDays(boardEvents(settings, now), from, count, settings.timezone);
+
+export const calendarBoard = (settings: Settings, now = Date.now()) => {
+  const today = dateIn(now, settings.timezone);
+  const events = boardEvents(settings, now);
   return {
     today,
     days: buildDays(events, today, 7, settings.timezone),

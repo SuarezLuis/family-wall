@@ -72,3 +72,39 @@ export const clockIn = (ts: number, timeZone: string) => {
 export const inWindow = (time: string, from: string, to: string) => (from <= to ? from <= time && time < to : time >= from || time < to);
 
 export const startOfDay = (date: string, timeZone: string) => zonedInstant(date, timeZone);
+
+// The month grid as Google shows it: whole weeks, Sunday first, covering the month of `date`
+export const monthGrid = (date: string) => {
+  const first = `${date.slice(0, 8)}01`;
+  const lead = new Date(`${first}T00:00:00Z`).getUTCDay();
+  const length = daysBetween(first, `${addDays(first, 31).slice(0, 8)}01`);
+  return { start: addDays(first, -lead), count: Math.ceil((lead + length) / 7) * 7 };
+};
+
+// Side-by-side columns for overlapping intervals, as a day timeline lays them out: each gets its column and the column count of its overlapping group
+export const columns = <T extends { start: number; end: number }>(items: T[]) => {
+  const placed = items.map((item) => ({ ...item, col: 0, cols: 1 }));
+  const order = [...placed].sort((a, b) => a.start - b.start || b.end - a.end);
+  let group: typeof placed = [];
+  let ends: number[] = [];
+  let groupEnd = -Infinity;
+  const close = () => {
+    for (const item of group) item.cols = ends.length;
+    group = [];
+    ends = [];
+  };
+  for (const item of order) {
+    if (item.start >= groupEnd) {
+      close();
+      groupEnd = -Infinity;
+    }
+    let col = ends.findIndex((free) => free <= item.start);
+    if (col < 0) col = ends.push(item.end) - 1;
+    else ends[col] = item.end;
+    item.col = col;
+    group.push(item);
+    groupEnd = Math.max(groupEnd, item.end);
+  }
+  close();
+  return placed;
+};

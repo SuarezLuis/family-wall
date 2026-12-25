@@ -1,12 +1,12 @@
 import type { EventInput } from "@family-wall/server/family";
 import type { MealKind } from "@family-wall/server/kitchen";
-import type { WallResponse } from "@family-wall/server/index";
-import { clockIn, inWindow } from "@family-wall/server/time";
-import { Button, Group, Modal, Select, Stack, Switch, Text, Textarea, TextInput } from "@mantine/core";
+import type { DaysResponse, WallResponse } from "@family-wall/server/index";
+import { addDays, clockIn, columns, inWindow, monthGrid, zonedInstant } from "@family-wall/server/time";
+import { Button, Group, Modal, SegmentedControl, Select, Stack, Switch, Text, Textarea, TextInput } from "@mantine/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { addEvent, deleteEvent, fetchWall, setMeal, updateEvent } from "./api";
-import { clockTime, dayNumber, eventTime, monthDay, weekday } from "./format";
+import { useEffect, useRef, useState } from "react";
+import { addEvent, deleteEvent, fetchDays, fetchWall, setMeal, updateEvent } from "./api";
+import { clockTime, dateIn, dayNumber, eventTime, monthDay, weekday } from "./format";
 import { Groceries } from "./Groceries";
 import { weatherIcon } from "./weatherIcons";
 
@@ -19,7 +19,14 @@ const useNow = () => {
   return now;
 };
 
-const Header = ({ data }: { data: WallResponse }) => {
+type View = "day" | "week" | "month";
+const VIEWS = [
+  { value: "day", label: "Day" },
+  { value: "week", label: "Week" },
+  { value: "month", label: "Month" },
+];
+
+const Header = ({ data, view, onView }: { data: WallResponse; view: View; onView: (view: View) => void }) => {
   const now = useNow();
   const weather = data.weather;
   const current = weather ? weatherIcon(weather.code, weather.isDay) : null;
@@ -32,7 +39,10 @@ const Header = ({ data }: { data: WallResponse }) => {
           {weekday(data.today, "long")}, {monthDay(data.today)}
         </span>
       </div>
-      <div className="wall-title">{data.title}</div>
+      <div className="wall-center">
+        <span className="wall-title">{data.title}</span>
+        <SegmentedControl size="xs" data={VIEWS} value={view} onChange={(next) => onView(next as View)} />
+      </div>
       {weather && current && (
         <div className="wall-weather">
           <span className="wall-weather-icon" title={current.label}>
@@ -51,16 +61,17 @@ const Header = ({ data }: { data: WallResponse }) => {
   );
 };
 
-type MealPick = { kind: MealKind; date: string };
+type MealPick = { kind: MealKind; date: string; meal: string };
 const MEAL_LABEL = { lunch: "Lunch", dinner: "Dinner" };
 
-const MealEditor = ({ pick, meal, onClose }: { pick: MealPick | null; meal: string; onClose: () => void }) => {
+const MealEditor = ({ pick, onClose }: { pick: MealPick | null; onClose: () => void }) => {
+  const meal = pick?.meal ?? "";
   const [value, setValue] = useState(meal);
   const queryClient = useQueryClient();
   useEffect(() => setValue(meal), [meal, pick]);
   const save = async (next: string) => {
     if (pick) await setMeal(pick.kind, pick.date, next);
-    await queryClient.invalidateQueries({ queryKey: ["wall"] });
+    await queryClient.invalidateQueries();
     onClose();
   };
   return (
@@ -144,7 +155,7 @@ const EventForm = ({ editing, data, onClose }: { editing: Editing | null; data: 
   }, [editing]);
   const set = (changes: Partial<Draft>) => setDraft((current) => ({ ...current, ...changes }));
   const done = async () => {
-    await queryClient.invalidateQueries({ queryKey: ["wall"] });
+    await queryClient.invalidateQueries();
     onClose();
   };
   const save = async () => {
@@ -303,7 +314,7 @@ const Week = ({ data, onMeal, onEvent, onAdd }: { data: WallResponse; onMeal: (p
               {(["lunch", "dinner"] as const).map((kind) => {
                 const meal = meals[kind].get(day.date) ?? "";
                 return (
-                  <button key={kind} type="button" className={meal ? "wall-meal" : "wall-meal wall-meal-empty"} onClick={() => onMeal({ kind, date: day.date })}>
+                  <button key={kind} type="button" className={meal ? "wall-meal" : "wall-meal wall-meal-empty"} onClick={() => onMeal({ kind, date: day.date, meal })}>
                     {kind === "lunch" ? "🥪" : "🍽"} {meal || `Add ${kind}`}
                   </button>
                 );
@@ -312,6 +323,213 @@ const Week = ({ data, onMeal, onEvent, onAdd }: { data: WallResponse; onMeal: (p
           </div>
         );
       })}
+    </section>
+  );
+};
+
+const useDays = (from: string, count: number) => useQuery({ queryKey: ["days", from, count], queryFn: () => fetchDays(from, count), refetchInterval: 60_000, placeholderData: (previous) => previous });
+
+const Nav = ({ label, onStep, onToday }: { label: string; onStep: (step: number) => void; onToday?: () => void }) => (
+  <div className="wall-nav">
+    <button type="button" aria-label="Back" onClick={() => onStep(-1)}>
+      ‹
+    </button>
+    <button type="button" aria-label="Forward" onClick={() => onStep(1)}>
+      ›
+    </button>
+    <span className="wall-nav-label">{label}</span>
+    {onToday && (
+      <button type="button" className="wall-nav-today" onClick={onToday}>
+        Today
+      </button>
+    )}
+  </div>
+);
+
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const hourLabel = (hour: number, clock: "12" | "24") => (clock === "12" ? `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}` : `${hour}:00`);
+
+const DayView = ({
+  data,
+  date,
+  onDate,
+  onMeal,
+  onEvent,
+  onAdd,
+}: {
+  data: WallResponse;
+  date: string;
+  onDate: (date: string) => void;
+  onMeal: (pick: MealPick) => void;
+  onEvent: (pick: Picked) => void;
+  onAdd: (date: string) => void;
+}) => {
+  useNow();
+  const query = useDays(date, 1);
+  const day = query.data?.days[0];
+  const colors = new Map(data.calendars.map((calendar) => [calendar.id, calendar.color]));
+  const people = new Map(data.people.map((person) => [person.name, person.color]));
+  const zone = data.timezone;
+  const dayStart = zonedInstant(date, zone);
+  const dayEnd = zonedInstant(addDays(date, 1), zone);
+  // wall-clock minutes, so a DST day still lines up with its hour labels
+  const minute = (ts: number) => (ts <= dayStart ? 0 : ts >= dayEnd ? 1440 : minutesOf(clockIn(ts, zone)));
+  const timed = columns(
+    (day?.events ?? []).filter((event) => !event.allDay).map((event) => {
+      const start = minute(event.start);
+      return { event, start, end: Math.max(minute(event.end), start + 30) };
+    }),
+  );
+  const first = Math.min(7, ...timed.map((item) => Math.floor(item.start / 60)));
+  const last = Math.max(21, ...timed.map((item) => Math.ceil(item.end / 60)));
+  const span = (last - first) * 60;
+  const at = (minutes: number) => `${((minutes - first * 60) / span) * 100}%`;
+  const now = Date.now();
+  const isToday = date === data.today;
+  const meals = query.data ? { lunch: query.data.lunches[0]?.meal ?? "", dinner: query.data.dinners[0]?.meal ?? "" } : null;
+  return (
+    <section className={isToday ? "wall-day wall-today wall-dayview" : "wall-day wall-dayview"}>
+      <div className="wall-day-head">
+        <Nav label={isToday ? `Today, ${monthDay(date)}` : `${weekday(date, "long")}, ${monthDay(date)}`} onStep={(step) => onDate(addDays(date, step))} onToday={isToday ? undefined : () => onDate(data.today)} />
+        <button type="button" className="wall-day-add" aria-label={`Add an event on ${monthDay(date)}`} onClick={() => onAdd(date)}>
+          +
+        </button>
+      </div>
+      <div className="wall-allday">
+        {(day?.events ?? [])
+          .filter((event) => event.allDay)
+          .map((event, i) => (
+            <button key={i} type="button" className="wall-event wall-event-allday" style={{ background: `${colors.get(event.calendar) ?? "#888888"}cc` }} onClick={() => onEvent({ event, date })}>
+              {event.who && <span className="wall-event-who">{event.who} · </span>}
+              {event.title}
+            </button>
+          ))}
+      </div>
+      <div className="wall-timeline">
+        {Array.from({ length: last - first }, (_, i) => (
+          <div key={i} className="wall-hour" style={{ top: at((first + i) * 60) }}>
+            {hourLabel(first + i, data.clock)}
+          </div>
+        ))}
+        {timed.map(({ event, start, end, col, cols }, i) => {
+          return (
+            <button
+              key={i}
+              type="button"
+              className="wall-event"
+              style={{
+                borderLeftColor: colors.get(event.calendar) ?? "#888888",
+                top: at(start),
+                height: `calc(${at(end)} - ${at(start)} - 2px)`,
+                left: `calc(4.5em + (100% - 4.5em) * ${col / cols})`,
+                width: `calc((100% - 4.5em) / ${cols} - 0.3em)`,
+              }}
+              onClick={() => onEvent({ event, date })}
+            >
+              <span className="wall-event-time">{eventTime(event.start, event.end, date, zone, data.clock)} </span>
+              {event.who && (
+                <span className="wall-event-who" style={{ color: people.get(event.who) }}>
+                  {event.who} ·{" "}
+                </span>
+              )}
+              <span className="wall-event-title">{event.title}</span>
+              {event.location && <div className="wall-muted wall-event-where">{event.location}</div>}
+            </button>
+          );
+        })}
+        {isToday && now > dayStart && now < dayEnd && <div className="wall-now-line" style={{ top: at(minute(now)) }} />}
+      </div>
+      {meals && (
+        <div className="wall-meals wall-meals-row">
+          {(["lunch", "dinner"] as const).map((kind) => (
+            <button key={kind} type="button" className={meals[kind] ? "wall-meal" : "wall-meal wall-meal-empty"} onClick={() => onMeal({ kind, date, meal: meals[kind] })}>
+              {kind === "lunch" ? "🥪" : "🍽"} {meals[kind] || `Add ${kind}`}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
+const MONTH_SHOWN = 3;
+const monthName = (date: string) => new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(Date.parse(`${date}T12:00:00Z`));
+// the 1st of the month `step` months away
+const stepMonth = (date: string, step: number) => {
+  const next = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1 + step, 1));
+  return next.toISOString().slice(0, 10);
+};
+
+const Month = ({
+  data,
+  date,
+  onDate,
+  onOpen,
+  onEvent,
+  onAdd,
+}: {
+  data: WallResponse;
+  date: string;
+  onDate: (date: string) => void;
+  onOpen: (date: string) => void;
+  onEvent: (pick: Picked) => void;
+  onAdd: (date: string) => void;
+}) => {
+  const grid = monthGrid(date);
+  const query = useDays(grid.start, grid.count);
+  const days: DaysResponse["days"] = query.data?.days ?? Array.from({ length: grid.count }, (_, i) => ({ date: addDays(grid.start, i), events: [] }));
+  const colors = new Map(data.calendars.map((calendar) => [calendar.id, calendar.color]));
+  const month = date.slice(0, 7);
+  const thisMonth = month === data.today.slice(0, 7);
+  return (
+    <section className="wall-monthview">
+      <Nav label={monthName(date)} onStep={(step) => onDate(stepMonth(date, step))} onToday={thisMonth ? undefined : () => onDate(data.today)} />
+      <div className="wall-month">
+        {days.slice(0, 7).map((day) => (
+          <div key={day.date} className="wall-month-name">
+            {weekday(day.date)}
+          </div>
+        ))}
+        {days.map((day) => {
+          // three lines fit a cell: three events, or two and "+n more"
+          const shown = day.events.length > MONTH_SHOWN ? MONTH_SHOWN - 1 : MONTH_SHOWN;
+          const extra = day.events.length - shown;
+          const classes = ["wall-cell", day.date.slice(0, 7) !== month && "wall-cell-out", day.date === data.today && "wall-today"].filter(Boolean).join(" ");
+          return (
+            <div key={day.date} className={classes}>
+              <div className="wall-cell-head">
+                <button type="button" className="wall-cell-day" aria-label={`Open ${weekday(day.date, "long")} ${monthDay(day.date)}`} onClick={() => onOpen(day.date)}>
+                  {dayNumber(day.date) === 1 ? monthDay(day.date) : dayNumber(day.date)}
+                </button>
+                <button type="button" className="wall-day-add" aria-label={`Add an event on ${monthDay(day.date)}`} onClick={() => onAdd(day.date)}>
+                  +
+                </button>
+              </div>
+              {day.events.slice(0, shown).map((event, i) => {
+                const color = colors.get(event.calendar) ?? "#888888";
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    className="wall-month-event"
+                    style={event.allDay ? { background: `${color}cc` } : { borderLeftColor: color }}
+                    onClick={() => onEvent({ event, date: day.date })}
+                  >
+                    {!event.allDay && dateIn(event.start, data.timezone) === day.date && <span className="wall-muted">{clockTime(event.start, data.timezone, data.clock)} </span>}
+                    {event.who && `${event.who}: `}
+                    {event.title}
+                  </button>
+                );
+              })}
+              {extra > 0 && (
+                <button type="button" className="wall-month-more" onClick={() => onOpen(day.date)}>
+                  +{extra} more
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 };
@@ -350,8 +568,21 @@ const Night = ({ data }: { data: WallResponse }) => {
   );
 };
 
+// Someone left it on Day or Month: back to the week after a few untouched minutes
+const IDLE_MS = 5 * 60_000;
+
 export const Wall = () => {
   const wall = useQuery({ queryKey: ["wall"], queryFn: fetchWall, refetchInterval: 60_000, retry: true });
+  const [view, setView] = useState<View>("week");
+  const [focus, setFocus] = useState("");
+  const touched = useRef(Date.now());
+  useEffect(() => {
+    if (view === "week") return;
+    const timer = setInterval(() => {
+      if (Date.now() - touched.current > IDLE_MS) setView("week");
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [view]);
   const [mealPick, setMealPick] = useState<MealPick | null>(null);
   const [eventPick, setEventPick] = useState<Picked | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -362,24 +593,48 @@ export const Wall = () => {
   }
   const broken = data.calendars.filter((calendar) => calendar.error);
   return (
-    <div className="wall">
-      <Header data={data} />
+    <div className="wall" onPointerDown={() => (touched.current = Date.now())}>
+      <Header
+        data={data}
+        view={view}
+        onView={(next) => {
+          setView(next);
+          setFocus(data.today);
+        }}
+      />
       {data.calendars.length === 1 && data.days.every((day) => day.events.length === 0) && <div className="wall-banner">No calendars yet. Add your Google Calendar's secret iCal address in the Family Wall app on your Umbrel.</div>}
       {broken.length > 0 && (
         <div className="wall-banner">
           {broken.map((calendar) => `${calendar.name}: ${calendar.error}`).join(" · ")}
         </div>
       )}
-      <Week data={data} onMeal={setMealPick} onEvent={setEventPick} onAdd={(date) => setEditing({ date })} />
-      <div className="wall-bottom">
-        <Countdowns data={data} />
-        <section className="wall-panel">
-          <Groceries items={data.groceries} stores={data.stores} large />
-        </section>
-      </div>
+      {view === "day" ? (
+        <DayView data={data} date={focus || data.today} onDate={setFocus} onMeal={setMealPick} onEvent={setEventPick} onAdd={(date) => setEditing({ date })} />
+      ) : view === "month" ? (
+        <Month
+          data={data}
+          date={focus || data.today}
+          onDate={setFocus}
+          onOpen={(date) => {
+            setFocus(date);
+            setView("day");
+          }}
+          onEvent={setEventPick}
+          onAdd={(date) => setEditing({ date })}
+        />
+      ) : (
+        <>
+          <Week data={data} onMeal={setMealPick} onEvent={setEventPick} onAdd={(date) => setEditing({ date })} />
+          <div className="wall-bottom">
+            <Countdowns data={data} />
+            <section className="wall-panel">
+              <Groceries items={data.groceries} stores={data.stores} large />
+            </section>
+          </div>
+        </>
+      )}
       <MealEditor
         pick={mealPick}
-        meal={(mealPick?.kind === "lunch" ? data.lunches : data.dinners).find((meal) => meal.date === mealPick?.date)?.meal ?? ""}
         onClose={() => setMealPick(null)}
       />
       <EventDetails
